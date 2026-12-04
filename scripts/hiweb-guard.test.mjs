@@ -1,6 +1,15 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -480,5 +489,112 @@ describe("hiweb-guard", () => {
     const nonGitDir = path.join(baseDir, "PlainConsumer");
     mkdirSync(nonGitDir, { recursive: true });
     expect(resolveDefaultHiwebDir(nonGitDir)).toBe(path.resolve(nonGitDir, "../HiWeb"));
+  });
+
+  it("在 node_modules 存在时放行正常 @jashyng 安装结构并拦截残留旧 scope 与空 scope 目录", () => {
+    const baseDir = makeTempDir("hiweb-guard-nm-");
+    const { hiwebDir, commitSha } = createFakeHiwebFixture(baseDir);
+    const consumerDir = path.join(baseDir, "AppConsumer");
+    mkdirSync(consumerDir, { recursive: true });
+    writeFileSync(
+      path.join(consumerDir, "package.json"),
+      JSON.stringify({
+        name: "app-consumer",
+        private: true,
+        dependencies: { "@jashyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
+      }),
+      "utf8",
+    );
+    writeFileSync(path.join(consumerDir, "pnpm-workspace.yaml"), "saveExact: true\n", "utf8");
+    syncHiweb({ rootDir: consumerDir, hiwebDir });
+    writeFakePnpmLock(consumerDir, { "@jashyng/hiweb-base": "jashyng-hiweb-base-0.0.1.tgz" });
+
+    // ① 正常 node_modules 目录（含 @jashyng 软链接、非空无关 scope 与其他 @*/非-hiweb-* 包）应通过
+    const storeBaseDir = path.join(
+      consumerDir,
+      "node_modules/.pnpm/@jashyng+hiweb-base@0.0.1/node_modules/@jashyng/hiweb-base",
+    );
+    mkdirSync(storeBaseDir, { recursive: true });
+    mkdirSync(path.join(consumerDir, "node_modules/@jashyng"), { recursive: true });
+    symlinkSync(storeBaseDir, path.join(consumerDir, "node_modules/@jashyng/hiweb-base"), "dir");
+    mkdirSync(path.join(consumerDir, "node_modules/.pnpm/node_modules/@jashyng"), { recursive: true });
+    symlinkSync(storeBaseDir, path.join(consumerDir, "node_modules/.pnpm/node_modules/@jashyng/hiweb-base"), "dir");
+    mkdirSync(path.join(consumerDir, "node_modules/.pnpm/node_modules/@types/node"), { recursive: true });
+    mkdirSync(path.join(consumerDir, "node_modules/@legacy/other-pkg"), { recursive: true });
+    mkdirSync(path.join(consumerDir, "node_modules/.pnpm/@other+react@19.3.1"), { recursive: true });
+
+    expect(verifyHiweb({ rootDir: consumerDir, hiwebDir }).commitSha).toBe(commitSha);
+
+    // ② 拦截 node_modules/@legacy/hiweb-base 与 .pnpm/node_modules/@legacy/hiweb-base（含软链接）
+    const topLegacyHiweb = path.join(consumerDir, "node_modules/@legacy/hiweb-base");
+    mkdirSync(topLegacyHiweb, { recursive: true });
+    expect(() => verifyHiweb({ rootDir: consumerDir, hiwebDir })).toThrow(/node_modules\/@legacy\/hiweb-base/);
+    rmSync(topLegacyHiweb, { recursive: true, force: true });
+
+    const topLegacySymlink = path.join(consumerDir, "node_modules/@legacy/hiweb-core");
+    symlinkSync("missing-target", topLegacySymlink, "dir");
+    expect(() => verifyHiweb({ rootDir: consumerDir, hiwebDir })).toThrow(/node_modules\/@legacy\/hiweb-core/);
+    rmSync(topLegacySymlink, { recursive: true, force: true });
+
+    const pnpmLegacyHiweb = path.join(consumerDir, "node_modules/.pnpm/node_modules/@legacy/hiweb-base");
+    mkdirSync(pnpmLegacyHiweb, { recursive: true });
+    expect(() => verifyHiweb({ rootDir: consumerDir, hiwebDir })).toThrow(
+      /node_modules\/\.pnpm\/node_modules\/@legacy\/hiweb-base/,
+    );
+    rmSync(path.join(consumerDir, "node_modules/.pnpm/node_modules/@legacy"), { recursive: true, force: true });
+
+    // ③ 拦截 .pnpm/@legacy+hiweb-base@0.0.1 顶层残留目录
+    const pnpmTopLegacy = path.join(consumerDir, "node_modules/.pnpm/@legacy+hiweb-base@0.0.1");
+    mkdirSync(pnpmTopLegacy, { recursive: true });
+    expect(() => verifyHiweb({ rootDir: consumerDir, hiwebDir })).toThrow(
+      /node_modules\/\.pnpm\/@legacy\+hiweb-base@0\.0\.1/,
+    );
+    rmSync(pnpmTopLegacy, { recursive: true, force: true });
+
+    // ④ 拦截 .pnpm/node_modules/@stale-scope 空残余目录并提示删除 node_modules 重跑 pnpm install --frozen-lockfile
+    const staleEmptyScope = path.join(consumerDir, "node_modules/.pnpm/node_modules/@stale-scope");
+    mkdirSync(staleEmptyScope, { recursive: true });
+    expect(() => verifyHiweb({ rootDir: consumerDir, hiwebDir })).toThrow(
+      /node_modules.*pnpm install --frozen-lockfile/,
+    );
+  });
+
+  it("syncHiweb 自动清理 @jashyng 缓存及 .pnpm/node_modules 下空 scope 与非 @jashyng 的 hiweb-* 目录", () => {
+    const baseDir = makeTempDir("hiweb-guard-sync-clean-");
+    const { hiwebDir, commitSha } = createFakeHiwebFixture(baseDir);
+    const consumerDir = path.join(baseDir, "AppConsumer");
+    mkdirSync(consumerDir, { recursive: true });
+    writeFileSync(
+      path.join(consumerDir, "package.json"),
+      JSON.stringify({
+        name: "app-consumer",
+        private: true,
+        dependencies: { "@jashyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
+      }),
+      "utf8",
+    );
+    writeFileSync(path.join(consumerDir, "pnpm-workspace.yaml"), "saveExact: true\n", "utf8");
+
+    mkdirSync(path.join(consumerDir, "node_modules/@jashyng/hiweb-base"), { recursive: true });
+    mkdirSync(path.join(consumerDir, "node_modules/@legacy/hiweb-base"), { recursive: true });
+    mkdirSync(path.join(consumerDir, "node_modules/.pnpm/node_modules/@stale-scope"), { recursive: true });
+    mkdirSync(path.join(consumerDir, "node_modules/.pnpm/node_modules/@legacy/hiweb-base"), { recursive: true });
+    mkdirSync(path.join(consumerDir, "node_modules/.pnpm/node_modules/@mixed/hiweb-core"), { recursive: true });
+    mkdirSync(path.join(consumerDir, "node_modules/.pnpm/node_modules/@mixed/unrelated-pkg"), { recursive: true });
+    mkdirSync(path.join(consumerDir, "node_modules/.pnpm/node_modules/@types/node"), { recursive: true });
+
+    const lock = syncHiweb({ rootDir: consumerDir, hiwebDir });
+    expect(lock.commitSha).toBe(commitSha);
+
+    expect(existsSync(path.join(consumerDir, "node_modules/@jashyng"))).toBe(false);
+    expect(existsSync(path.join(consumerDir, "node_modules/@legacy"))).toBe(false);
+    expect(existsSync(path.join(consumerDir, "node_modules/.pnpm/node_modules/@stale-scope"))).toBe(false);
+    expect(existsSync(path.join(consumerDir, "node_modules/.pnpm/node_modules/@legacy"))).toBe(false);
+    expect(existsSync(path.join(consumerDir, "node_modules/.pnpm/node_modules/@mixed/hiweb-core"))).toBe(false);
+    expect(existsSync(path.join(consumerDir, "node_modules/.pnpm/node_modules/@mixed/unrelated-pkg"))).toBe(true);
+    expect(existsSync(path.join(consumerDir, "node_modules/.pnpm/node_modules/@types/node"))).toBe(true);
+
+    writeFakePnpmLock(consumerDir, { "@jashyng/hiweb-base": "jashyng-hiweb-base-0.0.1.tgz" });
+    expect(verifyHiweb({ rootDir: consumerDir, hiwebDir }).commitSha).toBe(commitSha);
   });
 });

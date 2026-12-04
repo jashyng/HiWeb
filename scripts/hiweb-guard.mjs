@@ -800,12 +800,154 @@ export function syncHiweb(options = {}) {
   writeFileSync(path.join(rootDir, "hiweb.lock.json"), `${JSON.stringify(lockData, null, 2)}\n`, "utf8");
 
   // 清除旧已安装子包缓存，确保后续 pnpm install 从本地 tarball 重新解包
-  const installedScopeDir = path.join(rootDir, "node_modules", "@jashyng");
-  if (existsSync(installedScopeDir)) {
-    rmSync(installedScopeDir, { recursive: true, force: true });
-  }
+  cleanStaleNodeModulesCache(rootDir);
 
   return lockData;
+}
+
+/** @param {string} rootDir @param {string} targetPath */
+function toRelPosix(rootDir, targetPath) {
+  return path.relative(rootDir, targetPath).replace(/\\/g, "/");
+}
+
+/**
+ * @param {import("node:fs").Dirent} entry
+ * @param {string} fullPath
+ */
+function isDirectoryOrSymlinkDir(entry, fullPath) {
+  if (entry.isDirectory()) return true;
+  if (!entry.isSymbolicLink()) return false;
+  try {
+    return statSync(fullPath).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/** @param {import("node:fs").Dirent} entry */
+function isPackageEntryOrSymlink(entry) {
+  return entry.isDirectory() || entry.isSymbolicLink();
+}
+
+/**
+ * 列出指定目录下所有 `@*` scope 目录及其直接子项。
+ * @param {string} scopeRoot
+ */
+function listScopeDirectories(scopeRoot) {
+  if (!existsSync(scopeRoot)) return [];
+  try {
+    if (!statSync(scopeRoot).isDirectory()) return [];
+  } catch {
+    return [];
+  }
+  /** @type {Array<{ scopeName: string; scopePath: string; entries: import("node:fs").Dirent[] }>} */
+  const scopes = [];
+  for (const entry of readdirSync(scopeRoot, { withFileTypes: true })) {
+    if (!entry.name.startsWith("@")) continue;
+    const scopePath = path.join(scopeRoot, entry.name);
+    if (!isDirectoryOrSymlinkDir(entry, scopePath)) continue;
+    scopes.push({
+      scopeName: entry.name,
+      scopePath,
+      entries: readdirSync(scopePath, { withFileTypes: true }),
+    });
+  }
+  return scopes;
+}
+
+/**
+ * 清理旧已安装子包缓存及 .pnpm/node_modules 下残余的空 scope 或非 @jashyng 作用域 hiweb-* 目录。
+ * @param {string} rootDir
+ */
+function cleanStaleNodeModulesCache(rootDir) {
+  const nodeModulesDir = path.join(rootDir, "node_modules");
+  const installedScopeDir = path.join(nodeModulesDir, "@jashyng");
+  rmSync(installedScopeDir, { recursive: true, force: true });
+
+  for (const { scopeRoot, removeEmptyScopes } of [
+    { scopeRoot: nodeModulesDir, removeEmptyScopes: false },
+    { scopeRoot: path.join(nodeModulesDir, ".pnpm", "node_modules"), removeEmptyScopes: true },
+  ]) {
+    for (const { scopeName, scopePath, entries } of listScopeDirectories(scopeRoot)) {
+      let removedAny = false;
+      if (scopeName !== "@jashyng") {
+        for (const entry of entries) {
+          if (isPackageEntryOrSymlink(entry) && entry.name.startsWith("hiweb-")) {
+            rmSync(path.join(scopePath, entry.name), { recursive: true, force: true });
+            removedAny = true;
+          }
+        }
+      }
+      if (removeEmptyScopes || removedAny) {
+        const remaining = readdirSync(scopePath).filter((name) => name !== ".DS_Store");
+        if (remaining.length === 0) {
+          rmSync(scopePath, { recursive: true, force: true });
+        }
+      }
+    }
+  }
+}
+
+/**
+ * 当 node_modules 存在时，校验其中不存在非 @jashyng 作用域的 hiweb-* 残留或空 @* scope 目录。
+ * @param {string} rootDir
+ */
+function verifyNodeModulesClean(rootDir) {
+  const nodeModulesDir = path.join(rootDir, "node_modules");
+  if (!existsSync(nodeModulesDir)) return;
+  try {
+    if (!statSync(nodeModulesDir).isDirectory()) return;
+  } catch {
+    return;
+  }
+
+  const pnpmDir = path.join(nodeModulesDir, ".pnpm");
+  const pnpmNodeModulesDir = path.join(pnpmDir, "node_modules");
+
+  for (const { scopeRoot, forbidEmptyScopes } of [
+    { scopeRoot: nodeModulesDir, forbidEmptyScopes: false },
+    { scopeRoot: pnpmNodeModulesDir, forbidEmptyScopes: true },
+  ]) {
+    for (const { scopeName, scopePath, entries } of listScopeDirectories(scopeRoot)) {
+      if (scopeName !== "@jashyng") {
+        for (const entry of entries) {
+          if (isPackageEntryOrSymlink(entry) && entry.name.startsWith("hiweb-")) {
+            throw new Error(
+              `检测到非 @jashyng 作用域的残留 HiWeb 包目录：${toRelPosix(rootDir, path.join(scopePath, entry.name))}，请删除 node_modules 并重跑 pnpm install --frozen-lockfile`,
+            );
+          }
+        }
+      }
+      if (forbidEmptyScopes) {
+        const meaningfulEntries = entries.filter((entry) => entry.name !== ".DS_Store");
+        if (meaningfulEntries.length === 0) {
+          throw new Error(
+            `检测到 ${toRelPosix(rootDir, scopePath)} 为空的残余 scope 目录，请删除 node_modules 并重跑 pnpm install --frozen-lockfile`,
+          );
+        }
+      }
+    }
+  }
+
+  if (existsSync(pnpmDir)) {
+    let isPnpmDir = false;
+    try {
+      isPnpmDir = statSync(pnpmDir).isDirectory();
+    } catch {
+      isPnpmDir = false;
+    }
+    if (isPnpmDir) {
+      for (const entry of readdirSync(pnpmDir, { withFileTypes: true })) {
+        if (!isPackageEntryOrSymlink(entry)) continue;
+        const match = /^@([^+]+)\+hiweb-/.exec(entry.name);
+        if (match && match[1] !== "jashyng") {
+          throw new Error(
+            `检测到非 @jashyng 作用域的 .pnpm 残留目录：${toRelPosix(rootDir, path.join(pnpmDir, entry.name))}，请删除 node_modules 并重跑 pnpm install --frozen-lockfile`,
+          );
+        }
+      }
+    }
+  }
 }
 
 /**
@@ -863,6 +1005,7 @@ export function verifyHiweb(options = {}) {
   verifyConsumerPackageJson(pkgJson, lockedPackages);
   verifyWorkspaceOverrides(rootDir, lockedPackages);
   verifyPnpmLockIntegrity(rootDir, lockedPackages);
+  verifyNodeModulesClean(rootDir);
 
   if (existsSync(hiwebDir)) {
     verifySiblingHiweb(rootDir, hiwebDir, { commitSha: lock.commitSha, packages: lockedPackages }, requireRemote);
