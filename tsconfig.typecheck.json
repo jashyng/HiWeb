@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    "paths": {
+      "@jashanyng/hiweb-base": ["./packages/base/src/index.ts"],
+      "@jashanyng/hiweb-base/*": ["./packages/base/src/*.ts"],
+      "@jashanyng/hiweb-core": ["./packages/core/src/index.ts"],
+      "@jashanyng/hiweb-core/*": ["./packages/core/src/*.ts"],
+      "@jashanyng/hiweb-net": ["./packages/net/src/index.ts"],
+      "@jashanyng/hiweb-net/*": ["./packages/net/src/*.ts"],
+      "@jashanyng/hiweb-store": ["./packages/store/src/index.ts"],
+      "@jashanyng/hiweb-store/*": ["./packages/store/src/*.ts"],
+      "@jashanyng/hiweb-suite/*": ["./packages/suite/src/*.ts", "./packages/suite/src/*.tsx"],
+      "@jashanyng/hiweb-next/*": ["./packages/next/src/*.ts"],
+      "@jashanyng/hiweb-contract": ["./packages/contract/src/index.ts"],
+      "@jashanyng/hiweb-tooling/*": ["./packages/tooling/src/*.ts"]
+    }
+  },
+  "include": ["packages/**/*.ts", "packages/**/*.tsx", "vitest.setup.ts"]
+}
