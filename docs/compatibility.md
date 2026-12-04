@@ -1,6 +1,6 @@
 # HiWeb 兼容性矩阵与版本契约
 
-本文档定义 HiWeb 效率库（`@jashanyng/hiweb-*`）的运行环境、依赖基线、三阶段演进与版本兼容契约，以及消费端升级与迁移指引。
+本文档定义 HiWeb 效率库（`@jashyng/hiweb-*`）的运行环境、依赖基线、三阶段演进与版本兼容契约，以及消费端升级与迁移指引。
 
 ## 环境与依赖兼容矩阵
 
@@ -14,28 +14,28 @@
 
 ### 子包依赖与 `peerDependencies` 矩阵
 
-所有 `@jashanyng/hiweb-*` 子包当前统一使用版本号 `0.0.1`、`"type": "module"`、`MIT` License，除 `@jashanyng/hiweb-contract` 运行时依赖 `yaml: "2.9.1"` 外，内部跨包依赖严格单向无环，其余外部框架与工具库均通过 `peerDependencies` 对齐：
+所有 `@jashyng/hiweb-*` 子包当前统一使用版本号 `0.0.1`、`"type": "module"`、`MIT` License，除 `@jashyng/hiweb-contract` 运行时依赖 `yaml: "2.9.1"` 外，内部跨包依赖严格单向无环，其余外部框架与工具库均通过 `peerDependencies` 对齐：
 
-| 子包                        | 内部依赖（`workspace:*`）                                                | 外部 `dependencies` | `peerDependencies`（及可选标记）                                                                                                                                                                                                          |
-| --------------------------- | ------------------------------------------------------------------------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@jashanyng/hiweb-base`     | 无                                                                       | 无                  | 无                                                                                                                                                                                                                                        |
-| `@jashanyng/hiweb-core`     | `@jashanyng/hiweb-base`                                                  | 无                  | 无                                                                                                                                                                                                                                        |
-| `@jashanyng/hiweb-net`      | `@jashanyng/hiweb-base`、`@jashanyng/hiweb-core`                         | 无                  | 无                                                                                                                                                                                                                                        |
-| `@jashanyng/hiweb-store`    | `@jashanyng/hiweb-base`                                                  | 无                  | 无                                                                                                                                                                                                                                        |
-| `@jashanyng/hiweb-suite`    | `@jashanyng/hiweb-base`、`@jashanyng/hiweb-store`                        | 无                  | `@base-ui/react >=1.3.0`、`class-variance-authority >=0.7.0`、`clsx >=2.1.0`、`lucide-react >=1.0.0`、`react >=19.0.0`、`react-dom >=19.0.0`、`sonner >=2.0.0`、`tailwind-merge >=3.0.0`、`tailwindcss >=4.0.0`、`tw-animate-css >=1.0.0` |
-| `@jashanyng/hiweb-next`     | `@jashanyng/hiweb-base`、`@jashanyng/hiweb-core`、`@jashanyng/hiweb-net` | 无                  | `next >=16.0.0`、`react >=19.0.0`、`server-only >=0.0.1`                                                                                                                                                                                  |
-| `@jashanyng/hiweb-contract` | 无                                                                       | `yaml: "2.9.1"`     | `zod >=4.0.0`                                                                                                                                                                                                                             |
-| `@jashanyng/hiweb-tooling`  | 无                                                                       | 无                  | `eslint >=9.0.0`、`eslint-plugin-react >=7.0.0`、`prettier >=3.0.0`、`typescript-eslint >=8.0.0`、`vitest >=4.0.0`（以上 5 项在 `peerDependenciesMeta` 均标记为 `optional: true`）                                                        |
+| 子包                      | 内部依赖（`workspace:*`）                                          | 外部 `dependencies` | `peerDependencies`（及可选标记）                                                                                                                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@jashyng/hiweb-base`     | 无                                                                 | 无                  | 无                                                                                                                                                                                                                                        |
+| `@jashyng/hiweb-core`     | `@jashyng/hiweb-base`                                              | 无                  | 无                                                                                                                                                                                                                                        |
+| `@jashyng/hiweb-net`      | `@jashyng/hiweb-base`、`@jashyng/hiweb-core`                       | 无                  | 无                                                                                                                                                                                                                                        |
+| `@jashyng/hiweb-store`    | `@jashyng/hiweb-base`                                              | 无                  | 无                                                                                                                                                                                                                                        |
+| `@jashyng/hiweb-suite`    | `@jashyng/hiweb-base`、`@jashyng/hiweb-store`                      | 无                  | `@base-ui/react >=1.3.0`、`class-variance-authority >=0.7.0`、`clsx >=2.1.0`、`lucide-react >=1.0.0`、`react >=19.0.0`、`react-dom >=19.0.0`、`sonner >=2.0.0`、`tailwind-merge >=3.0.0`、`tailwindcss >=4.0.0`、`tw-animate-css >=1.0.0` |
+| `@jashyng/hiweb-next`     | `@jashyng/hiweb-base`、`@jashyng/hiweb-core`、`@jashyng/hiweb-net` | 无                  | `next >=16.0.0`、`react >=19.0.0`、`server-only >=0.0.1`                                                                                                                                                                                  |
+| `@jashyng/hiweb-contract` | 无                                                                 | `yaml: "2.9.1"`     | `zod >=4.0.0`                                                                                                                                                                                                                             |
+| `@jashyng/hiweb-tooling`  | 无                                                                 | 无                  | `eslint >=9.0.0`、`eslint-plugin-react >=7.0.0`、`prettier >=3.0.0`、`typescript-eslint >=8.0.0`、`vitest >=4.0.0`（以上 5 项在 `peerDependenciesMeta` 均标记为 `optional: true`）                                                        |
 
 ### SSR / Client / Node 运行时边界
 
-| 运行时域                                      | 适用子包 / 入口       | 边界约束                                                                                                                                            |
-| --------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 纯同构（Node / Edge / Browser）               | `base`、`core`、`net` | 仅依赖 ECMAScript 与 WHATWG Web 标准 API（`fetch`、`crypto.subtle`、`URL`、`Intl`）；严禁引入模块级可变全局单例，实例一律通过工厂显式创建并注入     |
-| 浏览器（含 SSR 安全降级）                     | `store`               | 面向非敏感客户端偏好存储；SSR 或隐私模式下自动安全降级，显式拦截疑似密钥/令牌/会话键名写入                                                          |
-| React Client / Server 组件                    | `suite`               | 交互组件显式声明 `"use client";`；通过精细子路径 `exports` 按组件按需导入（不建全量 barrel），样式令牌通过 `@jashanyng/hiweb-suite/tokens.css` 接入 |
-| Next.js 服务端 / Proxy                        | `next`                | `bff` 与 `rsc` 入口以 `import "server-only"` 隔离服务端边界；仅保留薄适配原语，业务鉴权与路由由消费方自行编排                                       |
-| 开发 / 构建 / 测试期专属（`devDependencies`） | `contract`、`tooling` | 严禁打入前端浏览器或服务端生产运行产物                                                                                                              |
+| 运行时域                                      | 适用子包 / 入口       | 边界约束                                                                                                                                          |
+| --------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 纯同构（Node / Edge / Browser）               | `base`、`core`、`net` | 仅依赖 ECMAScript 与 WHATWG Web 标准 API（`fetch`、`crypto.subtle`、`URL`、`Intl`）；严禁引入模块级可变全局单例，实例一律通过工厂显式创建并注入   |
+| 浏览器（含 SSR 安全降级）                     | `store`               | 面向非敏感客户端偏好存储；SSR 或隐私模式下自动安全降级，显式拦截疑似密钥/令牌/会话键名写入                                                        |
+| React Client / Server 组件                    | `suite`               | 交互组件显式声明 `"use client";`；通过精细子路径 `exports` 按组件按需导入（不建全量 barrel），样式令牌通过 `@jashyng/hiweb-suite/tokens.css` 接入 |
+| Next.js 服务端 / Proxy                        | `next`                | `bff` 与 `rsc` 入口以 `import "server-only"` 隔离服务端边界；仅保留薄适配原语，业务鉴权与路由由消费方自行编排                                     |
+| 开发 / 构建 / 测试期专属（`devDependencies`） | `contract`、`tooling` | 严禁打入前端浏览器或服务端生产运行产物                                                                                                            |
 
 ## 演进阶段与版本兼容契约
 
@@ -84,7 +84,7 @@
 当消费项目进入对外发布、提审或上架期（且 HiWeb 已在 npm Registry 发布对应裸 `x.y.z` 正式版本）时：
 
 1. 移除消费仓库中 `vendor/hiweb/*.tgz`、`hiweb.lock.json` 与 `pnpm-workspace.yaml#overrides` 中指向 `file:./vendor/hiweb/...` 的本地 tarball 覆盖条目。
-2. 在消费仓库 `package.json` 中将所消费的 `@jashanyng/hiweb-*` 直接依赖（以及开发期依赖 `contract` / `tooling`）锁定为对应的精确固定版本号（如 `"1.0.0"`，严禁动态区间）。
+2. 在消费仓库 `package.json` 中将所消费的 `@jashyng/hiweb-*` 直接依赖（以及开发期依赖 `contract` / `tooling`）锁定为对应的精确固定版本号（如 `"1.0.0"`，严禁动态区间）。
 3. 重新执行 `pnpm install` 刷新 `pnpm-lock.yaml`，并确认消费仓库发布构建与 `pre-push` 门禁已切换为正式版校验（不再依赖同级源码）。
 
 ### 跨版本破坏性变更记录

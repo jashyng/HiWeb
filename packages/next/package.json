@@ -1,5 +1,5 @@
 {
-  "name": "@jashanyng/hiweb-next",
+  "name": "@jashyng/hiweb-next",
   "version": "0.0.1",
   "description": "Thin Next.js 16 server-only, proxy, BFF, and RSC helpers built on HiWeb core/net.",
   "type": "module",
@@ -10,16 +10,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/jashanyng/HiWeb.git",
+    "url": "https://github.com/jashyng/HiWeb.git",
     "directory": "packages/next"
   },
   "files": [
     "dist"
   ],
   "dependencies": {
-    "@jashanyng/hiweb-base": "workspace:*",
-    "@jashanyng/hiweb-core": "workspace:*",
-    "@jashanyng/hiweb-net": "workspace:*"
+    "@jashyng/hiweb-base": "workspace:*",
+    "@jashyng/hiweb-core": "workspace:*",
+    "@jashyng/hiweb-net": "workspace:*"
   },
   "peerDependencies": {
     "next": ">=16.0.0",

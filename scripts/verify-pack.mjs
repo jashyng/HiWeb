@@ -9,7 +9,7 @@ const manifestPath = path.join(root, "artifacts/manifest.json");
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 const rootPkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
 
-const DEV_ONLY_PACKAGES = new Set(["@jashanyng/hiweb-contract", "@jashanyng/hiweb-tooling"]);
+const DEV_ONLY_PACKAGES = new Set(["@jashyng/hiweb-contract", "@jashyng/hiweb-tooling"]);
 
 function run(cmd, args, cwd, stdio = "inherit") {
   return execFileSync(cmd, args, { cwd, stdio, encoding: "utf8" });
@@ -83,7 +83,7 @@ function buildSharedConsumerFiles(consumerDir, pkgSpecs, extraOverrides = {}) {
   writeFileSync(path.join(consumerDir, "src/vite-env.d.ts"), `/// <reference types="vite/client" />\n`);
   writeFileSync(
     path.join(consumerDir, "src/styles.css"),
-    `@import "tailwindcss";\n@import "tw-animate-css";\n@import "@jashanyng/hiweb-suite/tokens.css";\n`,
+    `@import "tailwindcss";\n@import "tw-animate-css";\n@import "@jashyng/hiweb-suite/tokens.css";\n`,
   );
   writeFileSync(
     path.join(consumerDir, "src/index.html"),
@@ -92,16 +92,16 @@ function buildSharedConsumerFiles(consumerDir, pkgSpecs, extraOverrides = {}) {
   writeFileSync(
     path.join(consumerDir, "src/app.tsx"),
     `import "./styles.css";
-import { createLogger } from "@jashanyng/hiweb-base/logger";
-import { sanitizeNextPath } from "@jashanyng/hiweb-core/url";
-import { createBrowserApiClient } from "@jashanyng/hiweb-net/browser-client";
-import { createBrowserStore } from "@jashanyng/hiweb-store/browser-store";
-import { Button } from "@jashanyng/hiweb-suite/button";
-import { Checkbox } from "@jashanyng/hiweb-suite/checkbox";
-import { ConfirmDialog } from "@jashanyng/hiweb-suite/confirm-dialog";
-import { SuiteAppShell } from "@jashanyng/hiweb-suite/shell";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@jashanyng/hiweb-suite/table";
-import { SuiteThemeToggle, ThemeProvider } from "@jashanyng/hiweb-suite/theme";
+import { createLogger } from "@jashyng/hiweb-base/logger";
+import { sanitizeNextPath } from "@jashyng/hiweb-core/url";
+import { createBrowserApiClient } from "@jashyng/hiweb-net/browser-client";
+import { createBrowserStore } from "@jashyng/hiweb-store/browser-store";
+import { Button } from "@jashyng/hiweb-suite/button";
+import { Checkbox } from "@jashyng/hiweb-suite/checkbox";
+import { ConfirmDialog } from "@jashyng/hiweb-suite/confirm-dialog";
+import { SuiteAppShell } from "@jashyng/hiweb-suite/shell";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@jashyng/hiweb-suite/table";
+import { SuiteThemeToggle, ThemeProvider } from "@jashyng/hiweb-suite/theme";
 
 const logger = createLogger({ service: "smoke" });
 logger.info("boot", { next: sanitizeNextPath("/ok") });
@@ -135,12 +135,12 @@ export function Demo() {
   );
   writeFileSync(
     path.join(consumerDir, "src/server-check.ts"),
-    `import { createExpiredSessionRedirect } from "@jashanyng/hiweb-next/bff";
-import { applySecurityHeaders, buildSecurityHeaders } from "@jashanyng/hiweb-next/headers";
-import { createSessionProxyHandler } from "@jashanyng/hiweb-next/proxy";
-import { runServerPageQuery } from "@jashanyng/hiweb-next/rsc";
-import { parseOpenApiDocument } from "@jashanyng/hiweb-contract";
-import { createCodeQualityRules, createLayeredImportRestrictions } from "@jashanyng/hiweb-tooling/eslint";
+    `import { createExpiredSessionRedirect } from "@jashyng/hiweb-next/bff";
+import { applySecurityHeaders, buildSecurityHeaders } from "@jashyng/hiweb-next/headers";
+import { createSessionProxyHandler } from "@jashyng/hiweb-next/proxy";
+import { runServerPageQuery } from "@jashyng/hiweb-next/rsc";
+import { parseOpenApiDocument } from "@jashyng/hiweb-contract";
+import { createCodeQualityRules, createLayeredImportRestrictions } from "@jashyng/hiweb-tooling/eslint";
 
 void [
   createExpiredSessionRedirect,
@@ -168,16 +168,16 @@ export default {
   writeFileSync(
     path.join(consumerDir, "runtime-smoke.mjs"),
     `import assert from "node:assert/strict";
-import { createLogger } from "@jashanyng/hiweb-base/logger";
-import { createSessionCipher } from "@jashanyng/hiweb-core/session-crypto";
-import { sanitizeNextPath } from "@jashanyng/hiweb-core/url";
-import { createStandardEnvelopeDecoder } from "@jashanyng/hiweb-net/envelope";
-import { buildSecurityHeaders } from "@jashanyng/hiweb-next/headers";
-import { createBrowserStore } from "@jashanyng/hiweb-store/browser-store";
-import { createThemeInitScript } from "@jashanyng/hiweb-suite/theme-script";
-import { parseOpenApiDocument } from "@jashanyng/hiweb-contract";
-import { createCodeQualityRules, createLayeredImportRestrictions } from "@jashanyng/hiweb-tooling/eslint";
-import { createPrettierPreset } from "@jashanyng/hiweb-tooling/prettier";
+import { createLogger } from "@jashyng/hiweb-base/logger";
+import { createSessionCipher } from "@jashyng/hiweb-core/session-crypto";
+import { sanitizeNextPath } from "@jashyng/hiweb-core/url";
+import { createStandardEnvelopeDecoder } from "@jashyng/hiweb-net/envelope";
+import { buildSecurityHeaders } from "@jashyng/hiweb-next/headers";
+import { createBrowserStore } from "@jashyng/hiweb-store/browser-store";
+import { createThemeInitScript } from "@jashyng/hiweb-suite/theme-script";
+import { parseOpenApiDocument } from "@jashyng/hiweb-contract";
+import { createCodeQualityRules, createLayeredImportRestrictions } from "@jashyng/hiweb-tooling/eslint";
+import { createPrettierPreset } from "@jashyng/hiweb-tooling/prettier";
 
 const lines = [];
 createLogger({ service: "smoke", sink: (_e, s) => lines.push(s) }).info("ok", { token: "abc" });
@@ -204,19 +204,16 @@ console.log("runtime-smoke: ok");
 
 function assertBuiltArtifactsInConsumer(consumerDir) {
   for (const clientFile of ["dialog.js", "confirm-dialog.js", "checkbox.js"]) {
-    const dist = readFileSync(path.join(consumerDir, "node_modules/@jashanyng/hiweb-suite/dist", clientFile), "utf8");
+    const dist = readFileSync(path.join(consumerDir, "node_modules/@jashyng/hiweb-suite/dist", clientFile), "utf8");
     if (!dist.startsWith('"use client";') && !dist.startsWith("'use client';")) {
       throw new Error(`${clientFile} lost leading 'use client' directive`);
     }
   }
-  const bffDist = readFileSync(path.join(consumerDir, "node_modules/@jashanyng/hiweb-next/dist/bff.js"), "utf8");
+  const bffDist = readFileSync(path.join(consumerDir, "node_modules/@jashyng/hiweb-next/dist/bff.js"), "utf8");
   if (!bffDist.startsWith('import "server-only";')) {
     throw new Error("bff.js lost leading import 'server-only'");
   }
-  const tokensDist = readFileSync(
-    path.join(consumerDir, "node_modules/@jashanyng/hiweb-suite/dist/tokens.css"),
-    "utf8",
-  );
+  const tokensDist = readFileSync(path.join(consumerDir, "node_modules/@jashyng/hiweb-suite/dist/tokens.css"), "utf8");
   if (!tokensDist.includes('@source "./";')) {
     throw new Error("tokens.css missing @source directive");
   }

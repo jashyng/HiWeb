@@ -282,28 +282,28 @@ importers:
 
   packages/core:
     dependencies:
-      '@jashanyng/hiweb-base':
+      '@jashyng/hiweb-base':
         specifier: workspace:*
         version: link:../base
 
   packages/net:
     dependencies:
-      '@jashanyng/hiweb-base':
+      '@jashyng/hiweb-base':
         specifier: workspace:*
         version: link:../base
-      '@jashanyng/hiweb-core':
+      '@jashyng/hiweb-core':
         specifier: workspace:*
         version: link:../core
 
   packages/next:
     dependencies:
-      '@jashanyng/hiweb-base':
+      '@jashyng/hiweb-base':
         specifier: workspace:*
         version: link:../base
-      '@jashanyng/hiweb-core':
+      '@jashyng/hiweb-core':
         specifier: workspace:*
         version: link:../core
-      '@jashanyng/hiweb-net':
+      '@jashyng/hiweb-net':
         specifier: workspace:*
         version: link:../net
       next:
@@ -318,7 +318,7 @@ importers:
 
   packages/store:
     dependencies:
-      '@jashanyng/hiweb-base':
+      '@jashyng/hiweb-base':
         specifier: workspace:*
         version: link:../base
 
@@ -327,10 +327,10 @@ importers:
       '@base-ui/react':
         specifier: '>=1.3.0'
         version: 1.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@jashanyng/hiweb-base':
+      '@jashyng/hiweb-base':
         specifier: workspace:*
         version: link:../base
-      '@jashanyng/hiweb-store':
+      '@jashyng/hiweb-store':
         specifier: workspace:*
         version: link:../store
       class-variance-authority:

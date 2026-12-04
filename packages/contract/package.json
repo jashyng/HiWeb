@@ -1,5 +1,5 @@
 {
-  "name": "@jashanyng/hiweb-contract",
+  "name": "@jashyng/hiweb-contract",
   "version": "0.0.1",
   "description": "Offline OpenAPI YAML to Zod v4 schema contract drift verification engine for HiWeb.",
   "type": "module",
@@ -10,7 +10,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/jashanyng/HiWeb.git",
+    "url": "https://github.com/jashyng/HiWeb.git",
     "directory": "packages/contract"
   },
   "files": [

@@ -21,11 +21,11 @@ function createTempMonorepo(version = "0.0.1", overrides = {}, options = {}) {
   );
 
   const pkgs = {
-    base: { name: "@jashanyng/hiweb-base", version },
+    base: { name: "@jashyng/hiweb-base", version },
     core: {
-      name: "@jashanyng/hiweb-core",
+      name: "@jashyng/hiweb-core",
       version,
-      dependencies: { "@jashanyng/hiweb-base": "workspace:*" },
+      dependencies: { "@jashyng/hiweb-base": "workspace:*" },
     },
     ...overrides,
   };
@@ -127,7 +127,7 @@ describe("bump-version", () => {
 
   it("当现有仓库版本不一致时拒绝执行改版", () => {
     const rootDir = createTempMonorepo("0.0.1", {
-      core: { name: "@jashanyng/hiweb-core", version: "0.0.2" },
+      core: { name: "@jashyng/hiweb-core", version: "0.0.2" },
     });
     const code = runBumpVersion(["--root", rootDir, "0.0.3"], {
       stdout: () => {},

@@ -1,5 +1,5 @@
 {
-  "name": "@jashanyng/hiweb-base",
+  "name": "@jashyng/hiweb-base",
   "version": "0.0.1",
   "description": "Zero-dependency foundational contracts, redacted structured logger, analytics/error-reporting ports, and locale/timezone formatters for HiWeb.",
   "type": "module",
@@ -10,7 +10,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/jashanyng/HiWeb.git",
+    "url": "https://github.com/jashyng/HiWeb.git",
     "directory": "packages/base"
   },
   "files": [

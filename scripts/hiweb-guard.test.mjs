@@ -47,11 +47,11 @@ function createFakeHiwebFixture(baseDir) {
   const guardContent = existsSync(guardSourcePath) ? readFileSync(guardSourcePath, "utf8") : "// placeholder";
 
   const pkgContents = {
-    "jashanyng-hiweb-base-0.1.0.tgz": "fake-tgz-base",
-    "jashanyng-hiweb-store-0.1.0.tgz": "fake-tgz-store",
-    "jashanyng-hiweb-suite-0.1.0.tgz": "fake-tgz-suite",
-    "jashanyng-hiweb-tooling-0.1.0.tgz": "fake-tgz-tooling",
-    "jashanyng-hiweb-contract-0.1.0.tgz": "fake-tgz-contract",
+    "jashyng-hiweb-base-0.0.1.tgz": "fake-tgz-base",
+    "jashyng-hiweb-store-0.0.1.tgz": "fake-tgz-store",
+    "jashyng-hiweb-suite-0.0.1.tgz": "fake-tgz-suite",
+    "jashyng-hiweb-tooling-0.0.1.tgz": "fake-tgz-tooling",
+    "jashyng-hiweb-contract-0.0.1.tgz": "fake-tgz-contract",
   };
 
   const manifest = {
@@ -60,30 +60,30 @@ function createFakeHiwebFixture(baseDir) {
       sha256: sha256(guardContent),
     },
     packages: {
-      "@jashanyng/hiweb-base": {
-        version: "0.1.0",
-        tarball: "jashanyng-hiweb-base-0.1.0.tgz",
-        sha256: sha256(pkgContents["jashanyng-hiweb-base-0.1.0.tgz"]),
+      "@jashyng/hiweb-base": {
+        version: "0.0.1",
+        tarball: "jashyng-hiweb-base-0.0.1.tgz",
+        sha256: sha256(pkgContents["jashyng-hiweb-base-0.0.1.tgz"]),
       },
-      "@jashanyng/hiweb-store": {
-        version: "0.1.0",
-        tarball: "jashanyng-hiweb-store-0.1.0.tgz",
-        sha256: sha256(pkgContents["jashanyng-hiweb-store-0.1.0.tgz"]),
+      "@jashyng/hiweb-store": {
+        version: "0.0.1",
+        tarball: "jashyng-hiweb-store-0.0.1.tgz",
+        sha256: sha256(pkgContents["jashyng-hiweb-store-0.0.1.tgz"]),
       },
-      "@jashanyng/hiweb-suite": {
-        version: "0.1.0",
-        tarball: "jashanyng-hiweb-suite-0.1.0.tgz",
-        sha256: sha256(pkgContents["jashanyng-hiweb-suite-0.1.0.tgz"]),
+      "@jashyng/hiweb-suite": {
+        version: "0.0.1",
+        tarball: "jashyng-hiweb-suite-0.0.1.tgz",
+        sha256: sha256(pkgContents["jashyng-hiweb-suite-0.0.1.tgz"]),
       },
-      "@jashanyng/hiweb-tooling": {
-        version: "0.1.0",
-        tarball: "jashanyng-hiweb-tooling-0.1.0.tgz",
-        sha256: sha256(pkgContents["jashanyng-hiweb-tooling-0.1.0.tgz"]),
+      "@jashyng/hiweb-tooling": {
+        version: "0.0.1",
+        tarball: "jashyng-hiweb-tooling-0.0.1.tgz",
+        sha256: sha256(pkgContents["jashyng-hiweb-tooling-0.0.1.tgz"]),
       },
-      "@jashanyng/hiweb-contract": {
-        version: "0.1.0",
-        tarball: "jashanyng-hiweb-contract-0.1.0.tgz",
-        sha256: sha256(pkgContents["jashanyng-hiweb-contract-0.1.0.tgz"]),
+      "@jashyng/hiweb-contract": {
+        version: "0.0.1",
+        tarball: "jashyng-hiweb-contract-0.0.1.tgz",
+        sha256: sha256(pkgContents["jashyng-hiweb-contract-0.0.1.tgz"]),
       },
     },
   };
@@ -91,19 +91,19 @@ function createFakeHiwebFixture(baseDir) {
   const files = {
     "scripts/hiweb-guard.mjs": guardContent,
     "artifacts/manifest.json": `${JSON.stringify(manifest, null, 2)}\n`,
-    "packages/base/package.json": JSON.stringify({ name: "@jashanyng/hiweb-base", version: "0.1.0" }),
+    "packages/base/package.json": JSON.stringify({ name: "@jashyng/hiweb-base", version: "0.0.1" }),
     "packages/store/package.json": JSON.stringify({
-      name: "@jashanyng/hiweb-store",
-      version: "0.1.0",
-      dependencies: { "@jashanyng/hiweb-base": "workspace:*" },
+      name: "@jashyng/hiweb-store",
+      version: "0.0.1",
+      dependencies: { "@jashyng/hiweb-base": "workspace:*" },
     }),
     "packages/suite/package.json": JSON.stringify({
-      name: "@jashanyng/hiweb-suite",
-      version: "0.1.0",
-      dependencies: { "@jashanyng/hiweb-base": "workspace:*", "@jashanyng/hiweb-store": "workspace:*" },
+      name: "@jashyng/hiweb-suite",
+      version: "0.0.1",
+      dependencies: { "@jashyng/hiweb-base": "workspace:*", "@jashyng/hiweb-store": "workspace:*" },
     }),
-    "packages/tooling/package.json": JSON.stringify({ name: "@jashanyng/hiweb-tooling", version: "0.1.0" }),
-    "packages/contract/package.json": JSON.stringify({ name: "@jashanyng/hiweb-contract", version: "0.1.0" }),
+    "packages/tooling/package.json": JSON.stringify({ name: "@jashyng/hiweb-tooling", version: "0.0.1" }),
+    "packages/contract/package.json": JSON.stringify({ name: "@jashyng/hiweb-contract", version: "0.0.1" }),
   };
 
   for (const [tarball, content] of Object.entries(pkgContents)) {
@@ -127,7 +127,7 @@ function writeFakePnpmLock(consumerDir, packages) {
       return [
         `  '${name}@file:vendor/hiweb/${tarball}':`,
         `    resolution: {integrity: ${sha512(tgzContent)}, tarball: file:vendor/hiweb/${tarball}}`,
-        `    version: 0.1.0`,
+        `    version: 0.0.1`,
       ].join("\n");
     })
     .join("\n\n");
@@ -181,14 +181,14 @@ describe("hiweb-guard", () => {
           name: "app-consumer",
           private: true,
           dependencies: {
-            "@jashanyng/hiweb-suite": "file:./vendor/hiweb/old.tgz",
+            "@jashyng/hiweb-suite": "file:./vendor/hiweb/old.tgz",
             react: "19.3.1",
           },
           devDependencies: {
-            "@jashanyng/hiweb-tooling": "file:./vendor/hiweb/old-tooling.tgz",
+            "@jashyng/hiweb-tooling": "file:./vendor/hiweb/old-tooling.tgz",
           },
           overrides: {
-            "@jashanyng/hiweb-base": "file:./vendor/hiweb/old.tgz",
+            "@jashyng/hiweb-base": "file:./vendor/hiweb/old.tgz",
           },
         },
         null,
@@ -199,7 +199,7 @@ describe("hiweb-guard", () => {
 
     writeFileSync(
       path.join(consumerDir, "pnpm-workspace.yaml"),
-      `saveExact: true\nminimumReleaseAge: 1440\nallowBuilds:\n  "@swc/core": false\noverrides:\n  react: "19.3.1"\n  "@jashanyng/hiweb-contract": "file:./vendor/hiweb/stale.tgz"\n`,
+      `saveExact: true\nminimumReleaseAge: 1440\nallowBuilds:\n  "@swc/core": false\noverrides:\n  react: "19.3.1"\n  "@jashyng/hiweb-contract": "file:./vendor/hiweb/stale.tgz"\n`,
       "utf8",
     );
 
@@ -209,15 +209,16 @@ describe("hiweb-guard", () => {
     const lock = syncHiweb({ rootDir: consumerDir, hiwebDir });
 
     expect(lock.schemaVersion).toBe(1);
+    expect(lock.repository).toBe("https://github.com/jashyng/HiWeb.git");
     expect(lock.commitSha).toBe(commitSha);
     expect("commit" in lock).toBe(false);
 
     // 传递闭包包含 suite, store, base, tooling，不包含未引用的 contract
     expect(Object.keys(lock.packages).sort()).toEqual([
-      "@jashanyng/hiweb-base",
-      "@jashanyng/hiweb-store",
-      "@jashanyng/hiweb-suite",
-      "@jashanyng/hiweb-tooling",
+      "@jashyng/hiweb-base",
+      "@jashyng/hiweb-store",
+      "@jashyng/hiweb-suite",
+      "@jashyng/hiweb-tooling",
     ]);
     for (const entry of Object.values(lock.packages)) {
       expect("path" in entry).toBe(false);
@@ -233,11 +234,9 @@ describe("hiweb-guard", () => {
     // package.json 中旧 overrides 已移除，直接依赖已更新
     const updatedPkg = JSON.parse(readFileSync(path.join(consumerDir, "package.json"), "utf8"));
     expect(updatedPkg.overrides).toBeUndefined();
-    expect(updatedPkg.dependencies["@jashanyng/hiweb-suite"]).toBe(
-      "file:./vendor/hiweb/jashanyng-hiweb-suite-0.1.0.tgz",
-    );
-    expect(updatedPkg.devDependencies["@jashanyng/hiweb-tooling"]).toBe(
-      "file:./vendor/hiweb/jashanyng-hiweb-tooling-0.1.0.tgz",
+    expect(updatedPkg.dependencies["@jashyng/hiweb-suite"]).toBe("file:./vendor/hiweb/jashyng-hiweb-suite-0.0.1.tgz");
+    expect(updatedPkg.devDependencies["@jashyng/hiweb-tooling"]).toBe(
+      "file:./vendor/hiweb/jashyng-hiweb-tooling-0.0.1.tgz",
     );
 
     // pnpm-workspace.yaml 保留原有配置与非 hiweb overrides
@@ -246,14 +245,14 @@ describe("hiweb-guard", () => {
     expect(workspaceYaml).toContain("minimumReleaseAge: 1440");
     expect(workspaceYaml).toContain('"@swc/core": false');
     expect(workspaceYaml).toContain('react: "19.3.1"');
-    expect(workspaceYaml).not.toContain("@jashanyng/hiweb-contract");
+    expect(workspaceYaml).not.toContain("@jashyng/hiweb-contract");
 
     // 写入合法 pnpm-lock.yaml 后 verify 通过
     writeFakePnpmLock(consumerDir, {
-      "@jashanyng/hiweb-base": "jashanyng-hiweb-base-0.1.0.tgz",
-      "@jashanyng/hiweb-store": "jashanyng-hiweb-store-0.1.0.tgz",
-      "@jashanyng/hiweb-suite": "jashanyng-hiweb-suite-0.1.0.tgz",
-      "@jashanyng/hiweb-tooling": "jashanyng-hiweb-tooling-0.1.0.tgz",
+      "@jashyng/hiweb-base": "jashyng-hiweb-base-0.0.1.tgz",
+      "@jashyng/hiweb-store": "jashyng-hiweb-store-0.0.1.tgz",
+      "@jashyng/hiweb-suite": "jashyng-hiweb-suite-0.0.1.tgz",
+      "@jashyng/hiweb-tooling": "jashyng-hiweb-tooling-0.0.1.tgz",
     });
 
     const verified = verifyHiweb({ rootDir: consumerDir, hiwebDir });
@@ -270,13 +269,13 @@ describe("hiweb-guard", () => {
       JSON.stringify({
         name: "app-consumer",
         private: true,
-        dependencies: { "@jashanyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
+        dependencies: { "@jashyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
       }),
       "utf8",
     );
     writeFileSync(path.join(consumerDir, "pnpm-workspace.yaml"), "saveExact: true\n", "utf8");
     syncHiweb({ rootDir: consumerDir, hiwebDir });
-    writeFakePnpmLock(consumerDir, { "@jashanyng/hiweb-base": "jashanyng-hiweb-base-0.1.0.tgz" });
+    writeFakePnpmLock(consumerDir, { "@jashyng/hiweb-base": "jashyng-hiweb-base-0.0.1.tgz" });
 
     // 1. guard 副本被篡改 -> 阻断
     const consumerGuard = path.join(consumerDir, "scripts/hiweb-guard.mjs");
@@ -291,13 +290,22 @@ describe("hiweb-guard", () => {
     rmSync(path.join(consumerDir, "package-lock.json"));
 
     // 3. tgz 篡改 -> 阻断
-    const tgzPath = path.join(consumerDir, "vendor/hiweb/jashanyng-hiweb-base-0.1.0.tgz");
+    const tgzPath = path.join(consumerDir, "vendor/hiweb/jashyng-hiweb-base-0.0.1.tgz");
     const origTgz = readFileSync(tgzPath);
     writeFileSync(tgzPath, "tampered", "utf8");
     expect(() => verifyHiweb({ rootDir: consumerDir, hiwebDir })).toThrow(/SHA-256/);
     writeFileSync(tgzPath, origTgz);
 
-    // 4. 移除同级 HiWeb 后单仓离线 verify 通过，且 --require-remote 不抛 ReferenceError
+    // 4. 非规范 tarball 命名 -> 阻断
+    const lockPath = path.join(consumerDir, "hiweb.lock.json");
+    const origLock = readFileSync(lockPath, "utf8");
+    const badTarballLock = JSON.parse(origLock);
+    badTarballLock.packages["@jashyng/hiweb-base"].tarball = "wrong-hiweb-base-0.0.1.tgz";
+    writeFileSync(lockPath, JSON.stringify(badTarballLock, null, 2), "utf8");
+    expect(() => verifyHiweb({ rootDir: consumerDir, hiwebDir })).toThrow(/jashyng-hiweb-base-0\.0\.1\.tgz/);
+    writeFileSync(lockPath, origLock, "utf8");
+
+    // 5. 移除同级 HiWeb 后单仓离线 verify 通过，且 --require-remote 不抛 ReferenceError
     rmSync(hiwebDir, { recursive: true, force: true });
     expect(verifyHiweb({ rootDir: consumerDir, hiwebDir }).commitSha).toBeTruthy();
     expect(() => verifyHiweb({ rootDir: consumerDir, hiwebDir, requireRemote: true })).toThrow(/远端|HiWeb|无法/);
@@ -314,19 +322,19 @@ describe("hiweb-guard", () => {
         JSON.stringify({
           name: "app-consumer",
           private: true,
-          dependencies: { "@jashanyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
+          dependencies: { "@jashyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
         }),
         "utf8",
       );
       writeFileSync(path.join(consumerDir, "pnpm-workspace.yaml"), "saveExact: true\n", "utf8");
       syncHiweb({ rootDir: consumerDir, hiwebDir });
-      writeFakePnpmLock(consumerDir, { "@jashanyng/hiweb-base": "jashanyng-hiweb-base-0.1.0.tgz" });
+      writeFakePnpmLock(consumerDir, { "@jashyng/hiweb-base": "jashyng-hiweb-base-0.0.1.tgz" });
 
       // 1. hiweb.lock.json 中含非法 version -> verifyHiweb 拒绝
       const lockPath = path.join(consumerDir, "hiweb.lock.json");
       const lock = JSON.parse(readFileSync(lockPath, "utf8"));
       const origLockText = readFileSync(lockPath, "utf8");
-      lock.packages["@jashanyng/hiweb-base"].version = invalidVersion;
+      lock.packages["@jashyng/hiweb-base"].version = invalidVersion;
       writeFileSync(lockPath, JSON.stringify(lock, null, 2), "utf8");
       expect(() => verifyHiweb({ rootDir: consumerDir, hiwebDir })).toThrow(/裸 x\.y\.z|version/i);
       writeFileSync(lockPath, origLockText, "utf8");
@@ -334,7 +342,7 @@ describe("hiweb-guard", () => {
       // 2. manifest.json 中含非法 version -> syncHiweb 拒绝
       const manifestPath = path.join(hiwebDir, "artifacts/manifest.json");
       const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-      manifest.packages["@jashanyng/hiweb-base"].version = invalidVersion;
+      manifest.packages["@jashyng/hiweb-base"].version = invalidVersion;
       writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
       git(hiwebDir, ["add", "artifacts/manifest.json"]);
       git(hiwebDir, ["commit", "-m", `invalid version ${invalidVersion}`]);
@@ -352,7 +360,7 @@ describe("hiweb-guard", () => {
       "package.json": JSON.stringify({
         name: "main-consumer",
         private: true,
-        dependencies: { "@jashanyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
+        dependencies: { "@jashyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
       }),
       "pnpm-workspace.yaml": "saveExact: true\n",
     });
@@ -368,7 +376,7 @@ describe("hiweb-guard", () => {
 
     const lock = syncHiweb({ rootDir: wtDir });
     expect(lock.commitSha).toBe(commitSha);
-    writeFakePnpmLock(wtDir, { "@jashanyng/hiweb-base": "jashanyng-hiweb-base-0.1.0.tgz" });
+    writeFakePnpmLock(wtDir, { "@jashyng/hiweb-base": "jashyng-hiweb-base-0.0.1.tgz" });
     expect(verifyHiweb({ rootDir: wtDir }).commitSha).toBe(commitSha);
   });
 
@@ -381,13 +389,13 @@ describe("hiweb-guard", () => {
       "console/package.json": JSON.stringify({
         name: "monorepo-console",
         private: true,
-        dependencies: { "@jashanyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
+        dependencies: { "@jashyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
       }),
       "console/pnpm-workspace.yaml": "saveExact: true\n",
       "apps/web/package.json": JSON.stringify({
         name: "monorepo-apps-web",
         private: true,
-        dependencies: { "@jashanyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
+        dependencies: { "@jashyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
       }),
     });
 
@@ -399,7 +407,7 @@ describe("hiweb-guard", () => {
 
     const lock = syncHiweb({ rootDir: consoleDir });
     expect(lock.commitSha).toBe(commitSha);
-    writeFakePnpmLock(consoleDir, { "@jashanyng/hiweb-base": "jashanyng-hiweb-base-0.1.0.tgz" });
+    writeFakePnpmLock(consoleDir, { "@jashyng/hiweb-base": "jashyng-hiweb-base-0.0.1.tgz" });
     expect(verifyHiweb({ rootDir: consoleDir }).commitSha).toBe(commitSha);
 
     // 验证 HIWEB_DIR 显式覆盖优先级高于 Git 根定位
@@ -424,7 +432,7 @@ describe("hiweb-guard", () => {
       "console/package.json": JSON.stringify({
         name: "monorepo-console",
         private: true,
-        dependencies: { "@jashanyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
+        dependencies: { "@jashyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
       }),
       "console/pnpm-workspace.yaml": "saveExact: true\n",
     });
@@ -439,7 +447,7 @@ describe("hiweb-guard", () => {
 
     const lock = syncHiweb({ rootDir: wtConsoleDir });
     expect(lock.commitSha).toBe(commitSha);
-    writeFakePnpmLock(wtConsoleDir, { "@jashanyng/hiweb-base": "jashanyng-hiweb-base-0.1.0.tgz" });
+    writeFakePnpmLock(wtConsoleDir, { "@jashyng/hiweb-base": "jashyng-hiweb-base-0.0.1.tgz" });
     expect(verifyHiweb({ rootDir: wtConsoleDir }).commitSha).toBe(commitSha);
   });
 
@@ -452,14 +460,14 @@ describe("hiweb-guard", () => {
       "console/package.json": JSON.stringify({
         name: "monorepo-console",
         private: true,
-        dependencies: { "@jashanyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
+        dependencies: { "@jashyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
       }),
       "console/pnpm-workspace.yaml": "saveExact: true\n",
     });
 
     const consoleDir = path.join(monorepoDir, "console");
     syncHiweb({ rootDir: consoleDir });
-    writeFakePnpmLock(consoleDir, { "@jashanyng/hiweb-base": "jashanyng-hiweb-base-0.1.0.tgz" });
+    writeFakePnpmLock(consoleDir, { "@jashyng/hiweb-base": "jashyng-hiweb-base-0.0.1.tgz" });
 
     // 删除同级 HiWeb 模拟云端单仓 CI 环境
     rmSync(hiwebDir, { recursive: true, force: true });

@@ -1,4 +1,4 @@
-import { AppErrorException } from "@jashanyng/hiweb-base/errors";
+import { AppErrorException } from "@jashyng/hiweb-base/errors";
 
 export interface SessionCipherOptions<T> {
   readonly secret: string;

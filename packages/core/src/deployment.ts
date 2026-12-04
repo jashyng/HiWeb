@@ -1,4 +1,4 @@
-import { AppErrorException } from "@jashanyng/hiweb-base/errors";
+import { AppErrorException } from "@jashyng/hiweb-base/errors";
 
 export type OriginMatcher = string | readonly string[] | ((url: URL) => boolean);
 

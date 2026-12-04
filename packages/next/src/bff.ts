@@ -1,8 +1,8 @@
 import "server-only";
 
-import { AppErrorException } from "@jashanyng/hiweb-base/errors";
-import { extractClientIp, isSameOrigin, type SameOriginOptions } from "@jashanyng/hiweb-core/security";
-import { sanitizeNextPath } from "@jashanyng/hiweb-core/url";
+import { AppErrorException } from "@jashyng/hiweb-base/errors";
+import { extractClientIp, isSameOrigin, type SameOriginOptions } from "@jashyng/hiweb-core/security";
+import { sanitizeNextPath } from "@jashyng/hiweb-core/url";
 import { NextResponse } from "next/server";
 
 export class BffInputError extends AppErrorException {

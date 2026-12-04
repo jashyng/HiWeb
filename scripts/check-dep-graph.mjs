@@ -5,14 +5,14 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const BARE_SEMVER_RE = /^\d+\.\d+\.\d+$/;
 
 const ALLOWED_INTERNAL_DEPS = {
-  "@jashanyng/hiweb-base": new Set([]),
-  "@jashanyng/hiweb-core": new Set(["@jashanyng/hiweb-base"]),
-  "@jashanyng/hiweb-net": new Set(["@jashanyng/hiweb-base", "@jashanyng/hiweb-core"]),
-  "@jashanyng/hiweb-store": new Set(["@jashanyng/hiweb-base"]),
-  "@jashanyng/hiweb-suite": new Set(["@jashanyng/hiweb-base", "@jashanyng/hiweb-store"]),
-  "@jashanyng/hiweb-next": new Set(["@jashanyng/hiweb-base", "@jashanyng/hiweb-core", "@jashanyng/hiweb-net"]),
-  "@jashanyng/hiweb-contract": new Set([]),
-  "@jashanyng/hiweb-tooling": new Set([]),
+  "@jashyng/hiweb-base": new Set([]),
+  "@jashyng/hiweb-core": new Set(["@jashyng/hiweb-base"]),
+  "@jashyng/hiweb-net": new Set(["@jashyng/hiweb-base", "@jashyng/hiweb-core"]),
+  "@jashyng/hiweb-store": new Set(["@jashyng/hiweb-base"]),
+  "@jashyng/hiweb-suite": new Set(["@jashyng/hiweb-base", "@jashyng/hiweb-store"]),
+  "@jashyng/hiweb-next": new Set(["@jashyng/hiweb-base", "@jashyng/hiweb-core", "@jashyng/hiweb-net"]),
+  "@jashyng/hiweb-contract": new Set([]),
+  "@jashyng/hiweb-tooling": new Set([]),
 };
 
 const FORBIDDEN_BUSINESS_TERMS = [
@@ -83,7 +83,7 @@ export function checkDepGraph(rootDir) {
     if (!allowed) {
       throw new Error(`Unexpected package "${pkg.name}" in packages/${dir}`);
     }
-    const internalDeps = Object.keys(pkg.dependencies ?? {}).filter((d) => d.startsWith("@jashanyng/hiweb-"));
+    const internalDeps = Object.keys(pkg.dependencies ?? {}).filter((d) => d.startsWith("@jashyng/hiweb-"));
     for (const dep of internalDeps) {
       if (!allowed.has(dep)) {
         throw new Error(`Forbidden internal dependency: ${pkg.name} -> ${dep}`);
