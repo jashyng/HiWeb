@@ -1,0 +1,27 @@
+#!/bin/sh
+# 本地推送前门禁：跳过纯删除引用推送，其余推送在提交远端前运行全量检查。
+set -eu
+
+ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+ZERO_OID="0000000000000000000000000000000000000000"
+
+has_non_delete=0
+while read -r _local_ref local_oid _remote_ref _remote_oid || [ -n "${local_oid:-}" ]; do
+  [ -n "${local_oid:-}" ] || continue
+  if [ "$local_oid" != "$ZERO_OID" ]; then
+    has_non_delete=1
+  fi
+done
+
+if [ "$has_non_delete" -eq 0 ]; then
+  exit 0
+fi
+
+if [ ! -d "$ROOT/node_modules" ]; then
+  echo "错误: node_modules 未安装，请先在仓库根目录运行 pnpm install --frozen-lockfile" >&2
+  exit 1
+fi
+
+cd "$ROOT"
+echo "== [pre-push] 运行 HiWeb 全量检查 (pnpm run check) =="
+exec pnpm run check

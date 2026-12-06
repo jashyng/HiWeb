@@ -7,6 +7,7 @@
 ### 新增
 
 - **`@jashyng/hiweb-suite/shell`**：`SuiteAppShellProps` 新增可选 `collapsedBrand` 属性，支持折叠态侧栏顶栏居中渲染纯图标品牌标识，并在 `<aside>` 新增 `data-collapsed` 属性与 `md:relative` 定位上下文。
+- **本地推送门禁**：新增 `.githooks/pre-push`（通过 `git config core.hooksPath .githooks` 启用），推送前自动执行 `pnpm run check`。
 
 ### 修复
 

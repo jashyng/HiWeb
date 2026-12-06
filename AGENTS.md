@@ -40,6 +40,7 @@ HiWeb 是与任何具体项目或业务无关、面向公开分发标准的 Type
 ## 验证门禁
 
 - 修改源码、配置、依赖、公开导出或版本/治理文档后，必须运行全量检查：`pnpm run check`（覆盖 `format:check`、`lint`（含 `scripts/check-dep-graph.mjs` 版本/依赖环/禁用业务词校验与 `scripts/governance-docs.mjs` 的 `CHANGELOG.md`/`docs/compatibility.md` 版本同步检查）、`typecheck`、`test:unit`、`build`、`.tgz` 打包与独立 `pnpm` / `npm` 消费工程实测验证）。
+- **本地推送前门禁**：首次克隆执行 `git config core.hooksPath .githooks` 启用 `.githooks/pre-push`（推送非删除引用前自动运行 `pnpm run check`）。
 - 文档目录结构与维护规范见 [`docs/README.md`](docs/README.md)。
 - 保留工作区无关改动，严禁秘密入库。
 
