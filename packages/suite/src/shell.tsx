@@ -156,6 +156,8 @@ export interface SuiteAppShellProps {
   readonly navItems: readonly SuiteNavItem[];
   readonly currentPath: string;
   readonly brand: ReactNode;
+  /** 折叠态侧栏顶栏居中展示的纯图标品牌标识（可选；缺省时折叠态仅居中保留展开按钮）。 */
+  readonly collapsedBrand?: ReactNode;
   readonly brandHref?: string;
   readonly sidebarFooter?: ReactNode;
   readonly headerLeft?: ReactNode;
@@ -181,6 +183,7 @@ export function SuiteAppShell({
   navItems,
   currentPath,
   brand,
+  collapsedBrand,
   brandHref = "/",
   sidebarFooter,
   headerLeft,
@@ -192,6 +195,8 @@ export function SuiteAppShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const activeItem = navItems.find((item) => isNavItemActive(item, currentPath)) ?? navItems[0];
+  const hasCollapsedBrand = collapsedBrand !== undefined && collapsedBrand !== null && collapsedBrand !== false;
+  const activeBrandNode = collapsed ? (hasCollapsedBrand ? collapsedBrand : null) : brand;
 
   const defaultRenderLink: SuiteLinkRenderer = (item, anchorProps) => <a href={item.href} {...anchorProps} />;
   const linkRenderer = renderLink ?? defaultRenderLink;
@@ -207,28 +212,41 @@ export function SuiteAppShell({
       ) : null}
 
       <aside
+        data-collapsed={collapsed ? "true" : "false"}
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-200 md:static",
+          "fixed inset-y-0 left-0 z-40 flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-200 md:relative",
           collapsed ? "w-[68px]" : "w-[228px]",
           mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
         )}
       >
-        <div className="flex h-14 items-center justify-between border-b border-sidebar-border px-3.5">
-          {linkRenderer(
-            { key: "__brand__", href: brandHref, label: "Home" },
-            {
-              className: "flex min-w-0 items-center gap-2.5 overflow-hidden",
-              onClick: () => setMobileOpen(false),
-              children: brand,
-            },
+        <div
+          className={cn(
+            "relative flex h-14 items-center border-b border-sidebar-border",
+            collapsed ? "justify-center px-2" : "justify-between gap-2 px-3.5",
           )}
+        >
+          {activeBrandNode !== null
+            ? linkRenderer(
+                { key: "__brand__", href: brandHref, label: "Home" },
+                {
+                  className: collapsed
+                    ? "flex items-center justify-center overflow-hidden"
+                    : "flex min-w-0 items-center gap-2.5 overflow-hidden",
+                  onClick: () => setMobileOpen(false),
+                  children: activeBrandNode,
+                },
+              )
+            : null}
           <button
             type="button"
             aria-label={
               collapsed ? (labels?.expandSidebar ?? "Expand sidebar") : (labels?.collapseSidebar ?? "Collapse sidebar")
             }
             onClick={() => setCollapsed((v) => !v)}
-            className="hidden size-6 shrink-0 items-center justify-center rounded-full border border-sidebar-border bg-card text-muted-foreground shadow-2xs hover:text-primary md:flex"
+            className={cn(
+              "hidden size-6 shrink-0 items-center justify-center rounded-full border border-sidebar-border bg-card text-muted-foreground shadow-2xs outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-sidebar-ring md:flex",
+              collapsed && hasCollapsedBrand ? "md:absolute md:top-1/2 md:-right-3 md:z-10 md:-translate-y-1/2" : null,
+            )}
           >
             {collapsed ? <ChevronRightIcon className="size-3.5" /> : <ChevronLeftIcon className="size-3.5" />}
           </button>
@@ -267,7 +285,9 @@ export function SuiteAppShell({
           })}
         </nav>
 
-        {sidebarFooter ? <div className="border-t border-sidebar-border p-2.5">{sidebarFooter}</div> : null}
+        {!collapsed && sidebarFooter ? (
+          <div className="border-t border-sidebar-border p-2.5">{sidebarFooter}</div>
+        ) : null}
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">

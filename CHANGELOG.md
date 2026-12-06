@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### 新增
+
+- **`@jashyng/hiweb-suite/shell`**：`SuiteAppShellProps` 新增可选 `collapsedBrand` 属性，支持折叠态侧栏顶栏居中渲染纯图标品牌标识，并在 `<aside>` 新增 `data-collapsed` 属性与 `md:relative` 定位上下文。
+
+### 修复
+
+- **`SuiteAppShell` 折叠态布局防遮挡**：展开态顶栏补充 `gap-2` 自然间距；折叠态在传入 `collapsedBrand` 时居中渲染纯图标并将展开按钮置于侧栏右边框中点骑跨位置（避免挤压裁切图标且不遮挡主顶栏），未传入 `collapsedBrand` 时隐藏完整 `brand` 仅居中保留展开按钮，并统一在折叠态隐藏 `sidebarFooter`。
+
 ### 变更
 
 - **仓库与包作用域迁移**：将全部 8 个公开子包作用域与内部依赖统一切换为 `@jashyng/hiweb-*`，仓库地址与 Issue 跟踪器切换为 `jashyng/HiWeb`，根目录 `LICENSE` 署名更新为 `Jashon Yang`；同步升级权威守护脚本 `scripts/hiweb-guard.mjs` 及其测试、离线打包产物（`jashyng-hiweb-*-0.0.1.tgz`）与全部文档/配置引用。

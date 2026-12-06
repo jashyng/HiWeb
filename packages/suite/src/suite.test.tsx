@@ -135,6 +135,79 @@ describe("hiweb-suite components", () => {
     expect(onTab).toHaveBeenCalledWith("hidden");
   });
 
+  it("SuiteAppShell 未传 collapsedBrand 时默认展示 brand 与 sidebarFooter，折叠后隐藏两者仅居中保留展开按钮", async () => {
+    const user = userEvent.setup();
+    render(
+      <SuiteAppShell
+        currentPath="/"
+        brand={<span>DemoApp</span>}
+        sidebarFooter={<span>FooterMeta</span>}
+        navItems={[{ key: "home", href: "/", label: "Overview" }]}
+      >
+        <div>Body</div>
+      </SuiteAppShell>,
+    );
+
+    const aside = screen.getByRole("complementary");
+    expect(aside).toHaveAttribute("data-collapsed", "false");
+    expect(aside).toHaveClass("md:relative");
+    expect(screen.getByText("DemoApp")).toBeInTheDocument();
+    expect(screen.getByText("FooterMeta")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+
+    expect(aside).toHaveAttribute("data-collapsed", "true");
+    expect(screen.queryByText("DemoApp")).not.toBeInTheDocument();
+    expect(screen.queryByText("FooterMeta")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Expand sidebar" }));
+
+    expect(aside).toHaveAttribute("data-collapsed", "false");
+    expect(screen.getByText("DemoApp")).toBeInTheDocument();
+    expect(screen.getByText("FooterMeta")).toBeInTheDocument();
+  });
+
+  it("SuiteAppShell 传入 collapsedBrand 时折叠态居中渲染纯图标并让展开按钮骑跨右边框", async () => {
+    const user = userEvent.setup();
+    render(
+      <SuiteAppShell
+        currentPath="/"
+        brand={<span>DemoApp Full</span>}
+        collapsedBrand={<span data-testid="collapsed-brand-icon" aria-label="Demo icon" />}
+        brandHref="/dashboard"
+        sidebarFooter={<span>FooterMeta</span>}
+        navItems={[{ key: "home", href: "/", label: "Overview" }]}
+      >
+        <div>Body</div>
+      </SuiteAppShell>,
+    );
+
+    expect(screen.getByText("DemoApp Full")).toBeInTheDocument();
+    expect(screen.queryByTestId("collapsed-brand-icon")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+
+    const aside = screen.getByRole("complementary");
+    expect(aside).toHaveAttribute("data-collapsed", "true");
+    expect(screen.queryByText("DemoApp Full")).not.toBeInTheDocument();
+    expect(screen.queryByText("FooterMeta")).not.toBeInTheDocument();
+
+    const collapsedIcon = screen.getByTestId("collapsed-brand-icon");
+    expect(collapsedIcon).toBeInTheDocument();
+    expect(collapsedIcon.closest("a")).toHaveAttribute("href", "/dashboard");
+
+    const expandButton = screen.getByRole("button", { name: "Expand sidebar" });
+    expect(expandButton).toHaveClass("md:absolute", "md:top-1/2", "md:-right-3", "md:z-10", "md:-translate-y-1/2");
+
+    await user.click(expandButton);
+
+    expect(aside).toHaveAttribute("data-collapsed", "false");
+    expect(screen.getByText("DemoApp Full")).toBeInTheDocument();
+    expect(screen.queryByTestId("collapsed-brand-icon")).not.toBeInTheDocument();
+    expect(screen.getByText("FooterMeta")).toBeInTheDocument();
+  });
+
   it("Table 原语渲染完整语义结构与横向滚动容器", () => {
     const { container } = render(
       <Table>
