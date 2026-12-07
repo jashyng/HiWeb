@@ -29,7 +29,7 @@ HiWeb 效率库采用 pnpm Workspace 多包结构，严格遵循**单向无环�
 1. **`@jashyng/hiweb-base`**（同构零依赖）
    - 承载 `AppError` / `AppResult`、`createLogger`（默认脱敏、无全局单例）、`AnalyticsTracker` / `ErrorReporter` 纯契约与隐私同意门控、`createDateFormatter` / `createNumberFormatter`（显式注入 `locale` 与 `timeZone`）。
 2. **`@jashyng/hiweb-core`**（同构 Web 标准 API）
-   - 承载 Web Crypto AES-256-GCM 会话密封器（`createSessionCipher`）、`sanitizeNextPath` / `isSafeHttpUrl` / Query 编解码、同源校验与恒定时间字符串比对、可信客户端 IP 提取与滑动窗口限流、带 TTL 缓存的 `createDeploymentGuard`。
+   - 承载 Web Crypto AES-256-GCM 会话密封器（`createSessionCipher`）、`sanitizeNextPath` / `isSafeHttpUrl` / Query 编解码、同源校验与恒定时间字符串比对、可信客户端 IP 提取与滑动窗口限流、带 TTL 缓存的服务环境守卫（`createDeploymentGuard`）。
 3. **`@jashyng/hiweb-net`**（同构 `fetch`）
    - 承载 `HttpError` / `ClientApiError` / `UpstreamApiError`、可插拔响应包络解码器（标准 `{ code, message, data }` 与裸 REST JSON）、浏览器 API 客户端工厂（支持 401 统一回调）、上游客户端工厂、SSE 流式读取与解析器（支持统一 401 拦截）。
 4. **`@jashyng/hiweb-store`**（浏览器非敏感存储）

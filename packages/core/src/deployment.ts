@@ -44,7 +44,7 @@ function matchesOriginRule(rawUrl: string, matcher: OriginMatcher): boolean {
 }
 
 /**
- * 创建部署环境守卫：静态核对当前环境与 Origin/上游地址配对，防止错连环境；
+ * 创建服务环境守卫：静态核对当前服务环境与 Origin/上游地址配对，防止错连环境；
  * 可选执行带 TTL 缓存与并发合并的上游身份探测，失败不缓存。
  */
 export function createDeploymentGuard<TEnv extends string>(

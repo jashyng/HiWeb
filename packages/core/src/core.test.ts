@@ -99,23 +99,23 @@ describe("deployment guard", () => {
     const probe = vi
       .fn<() => Promise<{ ok: boolean; observedEnv?: string }>>()
       .mockResolvedValueOnce({ ok: false, observedEnv: "production" })
-      .mockResolvedValueOnce({ ok: true, observedEnv: "development" });
+      .mockResolvedValueOnce({ ok: true, observedEnv: "test" });
 
     const guard = createDeploymentGuard({
-      env: "development",
+      env: "test",
       rules: {
-        local: { publicOrigin: "http://127.0.0.1:3000" },
-        development: {
-          publicOrigin: "https://dev.example.com",
-          upstreamUrl: "https://api-dev.example.com",
+        development: { publicOrigin: "http://127.0.0.1:3000" },
+        test: {
+          publicOrigin: "https://test.example.com",
+          upstreamUrl: "https://api-test.example.com",
         },
         production: {
           publicOrigin: "https://prod.example.com",
           upstreamUrl: "https://api.example.com",
         },
       },
-      publicOrigin: "https://dev.example.com",
-      upstreamUrl: "https://api-dev.example.com",
+      publicOrigin: "https://test.example.com",
+      upstreamUrl: "https://api-test.example.com",
       probe,
       ttlMs: 60_000,
       now: () => clock,
@@ -133,9 +133,9 @@ describe("deployment guard", () => {
 
     // 静态错配直接阻断
     const badGuard = createDeploymentGuard({
-      env: "development",
+      env: "test",
       rules: {
-        development: { upstreamUrl: "https://api-dev.example.com" },
+        test: { upstreamUrl: "https://api-test.example.com" },
         production: { upstreamUrl: "https://api.example.com" },
       },
       upstreamUrl: "https://api.example.com",

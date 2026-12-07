@@ -18,6 +18,7 @@
 - **仓库与包作用域迁移**：将全部 8 个公开子包作用域与内部依赖统一切换为 `@jashyng/hiweb-*`，仓库地址与 Issue 跟踪器切换为 `jashyng/HiWeb`，根目录 `LICENSE` 署名更新为 `Jashon Yang`；同步升级权威守护脚本 `scripts/hiweb-guard.mjs` 及其测试、离线打包产物（`jashyng-hiweb-*-0.0.1.tgz`）与全部文档/配置引用。
 - **`scripts/hiweb-guard.mjs`**：升级 `resolveDefaultHiwebDir(rootDir)` 目录解析优先级，新增基于 `git rev-parse --show-toplevel` 的 Git 仓库根父目录定位与 `--git-common-dir`（含 `.git` 文件指针兜底）主 worktree 回落机制，兼顾独立单仓、多端单仓（Monorepo）各级端目录、linked worktree 及无同级目录的离线单仓 CI 回退。
 - **`scripts/hiweb-guard.mjs` 残留校验与清理**：在 `verifyHiweb` 中新增 `node_modules`（含 `.pnpm/node_modules` 与 `.pnpm` 顶层）非 `@jashyng` 作用域 `hiweb-*` 残留及 `.pnpm/node_modules` 空 `@*` scope 残余目录的确定性拦截，并在 `syncHiweb` 清理旧缓存时同步清理上述残余目录。
+- **服务环境守卫术语对齐**：保持 `@jashyng/hiweb-core`（`createDeploymentGuard` 及相关类型与错误码）公开导出与向后兼容语义不变，同步更新代码注释、`core.test.ts` 示例环境取值（`development` / `test` / `production`）及现行文档中的“服务环境守卫”表述。
 
 ## [0.0.1]
 
