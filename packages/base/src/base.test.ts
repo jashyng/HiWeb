@@ -80,6 +80,52 @@ describe("logger", () => {
     expect(sink).toHaveBeenCalledTimes(1);
     expect(sink.mock.calls[0]![1]).toContain("[CIRCULAR]");
   });
+
+  it("保护顶层信封字段不被覆盖，并通过 lockedContext/getLockedContext/lockedKeys 锁定权威字段", () => {
+    const records: { entry: LogEntry; raw: string }[] = [];
+    let activeEnv: string | undefined = "test";
+    const logger = createLogger({
+      service: "hiweb-locked",
+      level: "info",
+      now: () => new Date("2026-12-08T00:00:00.000Z"),
+      lockedContext: { release: "v1.2.3" },
+      lockedKeys: ["serviceEnv", "release"],
+      getLockedContext: () => (activeEnv ? { serviceEnv: activeEnv } : undefined),
+      baseContext: { serviceEnv: "spoofed-base", release: "spoofed-rel", requestId: "req-1" },
+      sink: (entry, serialized) => records.push({ entry, raw: serialized }),
+    });
+
+    logger.child({ serviceEnv: "spoofed-child", traceId: "tr-9" }).info("auth.check", {
+      ts: "1999-01-01T00:00:00.000Z",
+      level: "error",
+      service: "evil-service",
+      event: "evil.event",
+      serviceEnv: "spoofed-call",
+      release: "spoofed-call-rel",
+      detail: "ok",
+    });
+
+    expect(records).toHaveLength(1);
+    const first = JSON.parse(records[0]!.raw) as Record<string, unknown>;
+    expect(first.ts).toBe("2026-12-08T00:00:00.000Z");
+    expect(first.level).toBe("info");
+    expect(first.service).toBe("hiweb-locked");
+    expect(first.event).toBe("auth.check");
+    expect(first.serviceEnv).toBe("test");
+    expect(first.release).toBe("v1.2.3");
+    expect(first.requestId).toBe("req-1");
+    expect(first.traceId).toBe("tr-9");
+    expect(first.detail).toBe("ok");
+
+    // 当动态回调返回 undefined 时，lockedKeys 仍应剥离外部伪造字段
+    activeEnv = undefined;
+    logger.info("env.unconfigured", { serviceEnv: "production", extra: 1 });
+    expect(records).toHaveLength(2);
+    const second = JSON.parse(records[1]!.raw) as Record<string, unknown>;
+    expect(second.serviceEnv).toBeUndefined();
+    expect(second.release).toBe("v1.2.3");
+    expect(second.extra).toBe(1);
+  });
 });
 
 describe("analytics & error-reporter", () => {

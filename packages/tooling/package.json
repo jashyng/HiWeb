@@ -16,6 +16,9 @@
   "files": [
     "dist"
   ],
+  "bin": {
+    "hiweb-check-css-vars": "./dist/css-vars-cli.js"
+  },
   "peerDependencies": {
     "eslint": ">=9.0.0",
     "eslint-plugin-react": ">=7.0.0",
@@ -52,6 +55,10 @@
     "./vitest": {
       "types": "./dist/vitest.d.ts",
       "import": "./dist/vitest.js"
+    },
+    "./css-vars": {
+      "types": "./dist/css-vars.d.ts",
+      "import": "./dist/css-vars.js"
     }
   }
 }

@@ -83,7 +83,7 @@ function buildSharedConsumerFiles(consumerDir, pkgSpecs, extraOverrides = {}) {
   writeFileSync(path.join(consumerDir, "src/vite-env.d.ts"), `/// <reference types="vite/client" />\n`);
   writeFileSync(
     path.join(consumerDir, "src/styles.css"),
-    `@import "tailwindcss";\n@import "tw-animate-css";\n@import "@jashyng/hiweb-suite/tokens.css";\n`,
+    `@import "tailwindcss";\n@import "tw-animate-css";\n@import "@jashyng/hiweb-suite/tokens.css";\n.env-smoke { color: var(--primary); }\n`,
   );
   writeFileSync(
     path.join(consumerDir, "src/index.html"),
@@ -140,6 +140,7 @@ import { applySecurityHeaders, buildSecurityHeaders } from "@jashyng/hiweb-next/
 import { createSessionProxyHandler } from "@jashyng/hiweb-next/proxy";
 import { runServerPageQuery } from "@jashyng/hiweb-next/rsc";
 import { parseOpenApiDocument } from "@jashyng/hiweb-contract";
+import { checkCssCustomProperties } from "@jashyng/hiweb-tooling/css-vars";
 import { createCodeQualityRules, createLayeredImportRestrictions } from "@jashyng/hiweb-tooling/eslint";
 
 void [
@@ -149,6 +150,7 @@ void [
   createSessionProxyHandler,
   runServerPageQuery,
   parseOpenApiDocument,
+  checkCssCustomProperties,
   createLayeredImportRestrictions,
   createCodeQualityRules,
 ];
@@ -176,12 +178,21 @@ import { buildSecurityHeaders } from "@jashyng/hiweb-next/headers";
 import { createBrowserStore } from "@jashyng/hiweb-store/browser-store";
 import { createThemeInitScript } from "@jashyng/hiweb-suite/theme-script";
 import { parseOpenApiDocument } from "@jashyng/hiweb-contract";
+import { checkCssCustomProperties } from "@jashyng/hiweb-tooling/css-vars";
 import { createCodeQualityRules, createLayeredImportRestrictions } from "@jashyng/hiweb-tooling/eslint";
 import { createPrettierPreset } from "@jashyng/hiweb-tooling/prettier";
 
 const lines = [];
-createLogger({ service: "smoke", sink: (_e, s) => lines.push(s) }).info("ok", { token: "abc" });
-assert.equal(JSON.parse(lines[0]).token, "[REDACTED]");
+createLogger({
+  service: "smoke",
+  lockedKeys: ["serviceEnv"],
+  getLockedContext: () => ({ serviceEnv: "test" }),
+  sink: (_e, s) => lines.push(s),
+}).info("ok", { token: "abc", service: "evil", serviceEnv: "production" });
+const parsedLog = JSON.parse(lines[0]);
+assert.equal(parsedLog.token, "[REDACTED]");
+assert.equal(parsedLog.service, "smoke");
+assert.equal(parsedLog.serviceEnv, "test");
 
 const cipher = createSessionCipher({ secret: "0123456789abcdef0123456789abcdef", keyPrefix: "s", validate: (r) => r });
 const sealed = await cipher.seal({ user: "u1" });
@@ -197,6 +208,7 @@ assert.ok(parseOpenApiDocument("openapi: 3.1.0\\npaths: {}").paths);
 assert.ok(createLayeredImportRestrictions().length >= 8);
 assert.equal(createCodeQualityRules()[0].rules["max-lines"][1].max, 400);
 assert.equal(createPrettierPreset().printWidth, 120);
+assert.deepEqual(checkCssCustomProperties({ rootDir: process.cwd() }), []);
 console.log("runtime-smoke: ok");
 `,
   );
@@ -220,6 +232,7 @@ function assertBuiltArtifactsInConsumer(consumerDir) {
 
   run("./node_modules/.bin/tsc", ["--noEmit"], consumerDir);
   run("node", ["runtime-smoke.mjs"], consumerDir);
+  run("./node_modules/.bin/hiweb-check-css-vars", ["--root", consumerDir], consumerDir);
   run("./node_modules/.bin/vite", ["build", "--config", "vite.config.mjs"], consumerDir);
 
   const distAssets = path.join(consumerDir, "dist/assets");

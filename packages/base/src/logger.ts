@@ -125,6 +125,12 @@ export interface CreateLoggerOptions {
   /** 默认 false；仅当宿主明确确认且自负其责时可设为 true 以允许输出未经脱敏的数据。 */
   readonly allowSensitive?: boolean;
   readonly baseContext?: Readonly<Record<string, unknown>>;
+  /** 静态锁定字段：每次输出自动写入末尾，且禁止被 baseContext / child / context 覆写。 */
+  readonly lockedContext?: Readonly<Record<string, unknown>>;
+  /** 动态锁定字段：每次 emit 实时求值并写入末尾，且禁止被调用方上下文覆写。 */
+  readonly getLockedContext?: () => Readonly<Record<string, unknown>> | undefined;
+  /** 受保护键名：即便本次动态回调未返回对应值，也会从调用方上下文剥离，防止伪造。 */
+  readonly lockedKeys?: readonly string[];
   readonly sink?: LogSink;
   readonly now?: () => Date;
 }
@@ -160,10 +166,42 @@ export function createLogger(options: CreateLoggerOptions): Logger {
   const sink = options.sink ?? defaultSink;
   const now = options.now ?? (() => new Date());
   const allowSensitive = options.allowSensitive === true;
+  const staticLockedKeys = Object.keys(options.lockedContext ?? {});
 
   const resolveLevel = (): LogLevel => {
     if (options.getLevel) return options.getLevel();
     return options.level ?? "info";
+  };
+
+  const applyLockedContext = (merged: Record<string, unknown> | undefined): Record<string, unknown> | undefined => {
+    const dynamicLocked = options.getLockedContext?.();
+    const hasLocked =
+      Boolean(options.lockedKeys?.length) ||
+      staticLockedKeys.length > 0 ||
+      Boolean(dynamicLocked && Object.keys(dynamicLocked).length > 0);
+    if (!hasLocked) return merged;
+
+    const result: Record<string, unknown> = { ...(merged ?? {}) };
+    for (const key of options.lockedKeys ?? []) {
+      delete result[key];
+    }
+    for (const key of staticLockedKeys) {
+      delete result[key];
+    }
+    if (dynamicLocked) {
+      for (const key of Object.keys(dynamicLocked)) {
+        delete result[key];
+      }
+    }
+    for (const [key, value] of Object.entries(options.lockedContext ?? {})) {
+      if (value !== undefined) result[key] = value;
+    }
+    if (dynamicLocked) {
+      for (const [key, value] of Object.entries(dynamicLocked)) {
+        if (value !== undefined) result[key] = value;
+      }
+    }
+    return Object.keys(result).length > 0 ? result : undefined;
   };
 
   const buildScoped = (baseContext?: Readonly<Record<string, unknown>>): Logger => {
@@ -173,7 +211,8 @@ export function createLogger(options: CreateLoggerOptions): Logger {
       context?: Readonly<Record<string, unknown>>,
     ): void => {
       if (LEVEL_WEIGHT[level] < LEVEL_WEIGHT[resolveLevel()]) return;
-      const merged = baseContext || context ? { ...(baseContext ?? {}), ...(context ?? {}) } : undefined;
+      const baseMerged = baseContext || context ? { ...(baseContext ?? {}), ...(context ?? {}) } : undefined;
+      const merged = applyLockedContext(baseMerged);
       const sanitizedContext =
         merged && Object.keys(merged).length > 0
           ? allowSensitive
@@ -188,12 +227,13 @@ export function createLogger(options: CreateLoggerOptions): Logger {
         event: allowSensitive ? event : redactString(event, patterns),
         ...(sanitizedContext && Object.keys(sanitizedContext).length > 0 ? { context: sanitizedContext } : {}),
       };
+      // 先展开 context 再落入核心信封字段，防止调用方上下文覆盖 ts/level/service/event
       const serialized = JSON.stringify({
+        ...(entry.context ?? {}),
         ts: entry.ts,
         level: entry.level,
         service: entry.service,
         event: entry.event,
-        ...(entry.context ?? {}),
       });
       sink(entry, serialized);
     };

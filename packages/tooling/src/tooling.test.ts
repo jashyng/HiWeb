@@ -1,7 +1,12 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 import { Linter } from "eslint";
 import tseslint from "typescript-eslint";
 import { describe, expect, it } from "vitest";
 
+import { checkCssCustomProperties, formatCssVarViolations } from "./css-vars.js";
 import { createCodeQualityRules, createLayeredImportRestrictions } from "./eslint.js";
 import { createPrettierPreset } from "./prettier.js";
 import { createVitestTestConfig } from "./vitest.js";
@@ -317,5 +322,55 @@ describe("tooling presets", () => {
     const vitest = createVitestTestConfig({ setupFiles: ["./vitest.setup.ts"] });
     expect(vitest.environment).toBe("jsdom");
     expect(vitest.restoreMocks).toBe(true);
+  });
+
+  it("checkCssCustomProperties 识别本地、tokens.css 与运行时声明并拦截未定义引用", () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), "hiweb-css-vars-"));
+    try {
+      mkdirSync(path.join(tmpDir, "src/app"), { recursive: true });
+      mkdirSync(path.join(tmpDir, "node_modules/@jashyng/hiweb-suite/dist"), { recursive: true });
+      writeFileSync(
+        path.join(tmpDir, "node_modules/@jashyng/hiweb-suite/dist/tokens.css"),
+        ":root { --primary: oklch(0.5 0.1 250); }\n",
+      );
+      writeFileSync(
+        path.join(tmpDir, "src/app/layout.tsx"),
+        `const font = { variable: "--font-demo" };\nconst themeVars = { "--brand-accent": "#000" };\nvoid [font, themeVars];\n`,
+      );
+      writeFileSync(
+        path.join(tmpDir, "src/app/globals.css"),
+        [
+          ":root {",
+          "  --env-test-bg: #fff;",
+          "}",
+          "/* var(--commented-out) 不应报警 */",
+          ".ok-banner {",
+          "  color: var(--primary);",
+          "  background: var(--env-test-bg);",
+          "  font-family: var(--font-demo);",
+          "  border-color: var(--brand-accent);",
+          "  outline-color: var(--missing-with-fallback, #111);",
+          "  box-shadow: var(--tw-shadow);",
+          "}",
+          ".broken-banner {",
+          "  background: var(--env-legacy-bg);",
+          "}",
+        ].join("\n"),
+      );
+
+      const violations = checkCssCustomProperties({ rootDir: tmpDir });
+      expect(violations).toEqual([
+        {
+          file: "src/app/globals.css",
+          line: 14,
+          variable: "--env-legacy-bg",
+        },
+      ]);
+      expect(formatCssVarViolations(violations)).toBe(
+        "[hiweb-check-css-vars] src/app/globals.css:14 undefined CSS custom property --env-legacy-bg",
+      );
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

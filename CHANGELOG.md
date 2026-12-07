@@ -6,11 +6,14 @@
 
 ### 新增
 
+- **`@jashyng/hiweb-base/logger`**：`CreateLoggerOptions` 新增 `lockedContext`、`getLockedContext` 与 `lockedKeys`，支持从底层锁定权威上下文（如 `serviceEnv`、`release`）并在缺值时剥离外部伪造键。
+- **`@jashyng/hiweb-tooling/css-vars` 与 `hiweb-check-css-vars` CLI**：新增零依赖 CSS 自定义属性存在性检查工具与 bin 命令，校验项目 CSS 中的无 fallback `var(--...)` 引用是否已在项目 CSS、`@jashyng/hiweb-suite/tokens.css` 或运行时源码声明。
 - **`@jashyng/hiweb-suite/shell`**：`SuiteAppShellProps` 新增可选 `collapsedBrand` 属性，支持折叠态侧栏顶栏居中渲染纯图标品牌标识，并在 `<aside>` 新增 `data-collapsed` 属性与 `md:relative` 定位上下文。
 - **本地推送门禁**：新增 `.githooks/pre-push`（通过 `git config core.hooksPath .githooks` 启用），推送前自动执行 `pnpm run check`。
 
 ### 修复
 
+- **`@jashyng/hiweb-base/logger` 信封防覆写**：调整日志序列化展开顺序为先展开 `entry.context` 再落入 `ts`/`level`/`service`/`event`，阻止外部上下文覆盖核心信封字段。
 - **`SuiteAppShell` 折叠态布局防遮挡**：展开态顶栏补充 `gap-2` 自然间距；折叠态在传入 `collapsedBrand` 时居中渲染纯图标并将展开按钮置于侧栏右边框中点骑跨位置（避免挤压裁切图标且不遮挡主顶栏），未传入 `collapsedBrand` 时隐藏完整 `brand` 仅居中保留展开按钮，并统一在折叠态隐藏 `sidebarFooter`。
 
 ### 变更
