@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { act } from "react";
@@ -323,5 +327,33 @@ describe("hiweb-suite components", () => {
     expect(disabledBox).toHaveAttribute("aria-disabled", "true");
     await user.click(disabledBox);
     expect(onCheckedChange).not.toHaveBeenCalled();
+  });
+
+  it("tokens.css 声明双主题 color-scheme 与基于 --muted-foreground 的语义细滚动条且无硬编码色号", () => {
+    const tokensPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "tokens.css");
+    const css = readFileSync(tokensPath, "utf8");
+
+    const lightBlock = css.match(/:root\s*\{[\s\S]*?\}/)?.[0] ?? "";
+    expect(lightBlock).toContain("color-scheme: light;");
+
+    const darkBlock = css.match(/:root\.dark,\s*:root\[data-theme="dark"\]\s*\{[\s\S]*?\}/)?.[0] ?? "";
+    expect(darkBlock).toContain("color-scheme: dark;");
+
+    const scrollbarStart = css.indexOf("* {");
+    expect(scrollbarStart).toBeGreaterThan(-1);
+    const scrollbarCss = css.slice(scrollbarStart);
+
+    expect(scrollbarCss).toContain("scrollbar-width: thin;");
+    expect(scrollbarCss).toContain(
+      "scrollbar-color: color-mix(in oklab, var(--muted-foreground) 34%, transparent) transparent;",
+    );
+    expect(scrollbarCss).toContain("*::-webkit-scrollbar");
+    expect(scrollbarCss).toContain("*::-webkit-scrollbar-track");
+    expect(scrollbarCss).toContain("*::-webkit-scrollbar-corner");
+    expect(scrollbarCss).toContain("*::-webkit-scrollbar-thumb");
+    expect(scrollbarCss).toContain("*::-webkit-scrollbar-thumb:hover");
+    expect(scrollbarCss).toContain("var(--muted-foreground)");
+    expect(scrollbarCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });

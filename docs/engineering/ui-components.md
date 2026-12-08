@@ -7,6 +7,7 @@
 - `@jashyng/hiweb-suite/tokens.css` 内置 `@source "./";` 声明，使使用 Tailwind CSS v4 的消费项目在 `@import "@jashyng/hiweb-suite/tokens.css";` 时自动扫描组件产物中的工具类，无需手工配置 `node_modules` 扫描路径。
 - 令牌全部采用语义命名（`--background`、`--foreground`、`--card`、`--primary`、`--secondary`、`--muted`、`--accent`、`--destructive`、`--border`、`--input`、`--ring`、`--sidebar-*` 及状态令牌 `--status-success-*` / `--status-warning-*` / `--status-danger-*`）。
 - 消费项目可在自身的 `globals.css` 中覆写任意语义变量以呈现独特品牌视觉，组件内部禁止写死具体色号（如 `#005eeb`、`bg-slate-900`）。
+- **双主题 `color-scheme` 与语义细滚动条**：`:root` 声明 `color-scheme: light`，`:root.dark, :root[data-theme="dark"]` 声明 `color-scheme: dark`，使浅/深双态下的原生表单控件与滚动条底槽同向自适应；文件末尾基于既有语义变量 `var(--muted-foreground)` 定义通用纤细低干扰滚动条（覆盖标准 `scrollbar-width` / `scrollbar-color` 与 `::-webkit-scrollbar` 系列伪元素），严禁硬编码十六进制色号，确保下游 `hiweb-check-css-vars` 校验通过。
 
 ## 2. 主题切换与首屏防闪烁
 

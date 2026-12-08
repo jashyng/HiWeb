@@ -49,6 +49,7 @@
 }
 
 :root {
+  color-scheme: light;
   --background: oklch(0.975 0.003 255);
   --foreground: oklch(0.21 0.015 255);
   --card: oklch(1 0 0);
@@ -88,6 +89,7 @@
 
 :root.dark,
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --background: oklch(0.16 0.01 255);
   --foreground: oklch(0.93 0.008 255);
   --card: oklch(0.205 0.012 255);
@@ -122,4 +124,32 @@
   --status-danger-fg: oklch(0.84 0.12 25);
   --status-info-bg: oklch(0.27 0.05 250);
   --status-info-fg: oklch(0.84 0.1 250);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 34%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--muted-foreground) 30%, transparent);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--muted-foreground) 54%, transparent);
+  border: 2px solid transparent;
+  background-clip: content-box;
 }

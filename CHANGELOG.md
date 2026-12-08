@@ -9,6 +9,7 @@
 - **`@jashyng/hiweb-base/logger`**：`CreateLoggerOptions` 新增 `lockedContext`、`getLockedContext` 与 `lockedKeys`，支持从底层锁定权威上下文（如 `serviceEnv`、`release`）并在缺值时剥离外部伪造键。
 - **`@jashyng/hiweb-tooling/css-vars` 与 `hiweb-check-css-vars` CLI**：新增零依赖 CSS 自定义属性存在性检查工具与 bin 命令，校验项目 CSS 中的无 fallback `var(--...)` 引用是否已在项目 CSS、`@jashyng/hiweb-suite/tokens.css` 或运行时源码声明。
 - **`@jashyng/hiweb-suite/shell`**：`SuiteAppShellProps` 新增可选 `collapsedBrand` 属性，支持折叠态侧栏顶栏居中渲染纯图标品牌标识，并在 `<aside>` 新增 `data-collapsed` 属性与 `md:relative` 定位上下文。
+- **`@jashyng/hiweb-suite/tokens.css`**：在 `:root` 与 `:root.dark, :root[data-theme="dark"]` 分别声明 `color-scheme: light` 与 `color-scheme: dark`，并在末尾内置基于 `var(--muted-foreground)` 语义令牌的跨浏览器纤细滚动条基础样式（同步覆盖 `scrollbar-width` / `scrollbar-color` 与 `::-webkit-scrollbar` 伪元素）。
 - **本地推送门禁**：新增 `.githooks/pre-push`（通过 `git config core.hooksPath .githooks` 启用），推送前自动执行 `pnpm run check`。
 
 ### 修复
