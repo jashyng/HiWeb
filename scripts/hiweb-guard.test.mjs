@@ -169,6 +169,53 @@ function writeFakePnpmLock(consumerDir, packages) {
   writeFileSync(path.join(consumerDir, "pnpm-lock.yaml"), yaml, "utf8");
 }
 
+function createOfflineConsumerFixture(baseDir, commitSha = "a".repeat(40)) {
+  const consumerDir = path.join(baseDir, "AppConsumer");
+  const missingHiwebDir = path.join(baseDir, "MissingHiWeb");
+  const tarball = "jashyng-hiweb-base-0.0.1.tgz";
+  const tgzContent = "fake-tgz-base";
+
+  mkdirSync(path.join(consumerDir, "vendor", "hiweb"), { recursive: true });
+  writeFileSync(path.join(consumerDir, "vendor", "hiweb", tarball), tgzContent, "utf8");
+  writeFileSync(
+    path.join(consumerDir, "package.json"),
+    JSON.stringify({
+      name: "app-consumer",
+      private: true,
+      dependencies: { "@jashyng/hiweb-base": `file:./vendor/hiweb/${tarball}` },
+    }),
+    "utf8",
+  );
+  writeFileSync(
+    path.join(consumerDir, "pnpm-workspace.yaml"),
+    `saveExact: true\noverrides:\n  "@jashyng/hiweb-base": "file:./vendor/hiweb/${tarball}"\n`,
+    "utf8",
+  );
+  writeFileSync(
+    path.join(consumerDir, "hiweb.lock.json"),
+    JSON.stringify(
+      {
+        schemaVersion: 1,
+        repository: "https://github.com/jashyng/HiWeb.git",
+        commitSha,
+        packages: {
+          "@jashyng/hiweb-base": {
+            version: "0.0.1",
+            tarball,
+            sha256: sha256(tgzContent),
+          },
+        },
+      },
+      null,
+      2,
+    ),
+    "utf8",
+  );
+  writeFakePnpmLock(consumerDir, { "@jashyng/hiweb-base": tarball });
+
+  return { consumerDir, missingHiwebDir, commitSha };
+}
+
 afterEach(() => {
   while (tempDirs.length > 0) {
     const dir = tempDirs.pop();
@@ -268,7 +315,7 @@ describe("hiweb-guard", () => {
     expect(verified.commitSha).toBe(commitSha);
   });
 
-  it("--verify 阻断 tgz 篡改、guard 副本分叉、残余 package-lock.json 及远端 URL", () => {
+  it("--verify 阻断 guard 副本分叉、残余 package-lock.json、tgz 篡改与非法 tarball 命名", () => {
     const baseDir = makeTempDir("hiweb-guard-verify-");
     const { hiwebDir } = createFakeHiwebFixture(baseDir);
     const consumerDir = path.join(baseDir, "AppConsumer");
@@ -314,10 +361,58 @@ describe("hiweb-guard", () => {
     expect(() => verifyHiweb({ rootDir: consumerDir, hiwebDir })).toThrow(/jashyng-hiweb-base-0\.0\.1\.tgz/);
     writeFileSync(lockPath, origLock, "utf8");
 
-    // 5. 移除同级 HiWeb 后单仓离线 verify 通过，且 --require-remote 不抛 ReferenceError
+    // 5. 移除同级 HiWeb 后单仓离线 verify 通过
     rmSync(hiwebDir, { recursive: true, force: true });
     expect(verifyHiweb({ rootDir: consumerDir, hiwebDir }).commitSha).toBeTruthy();
-    expect(() => verifyHiweb({ rootDir: consumerDir, hiwebDir, requireRemote: true })).toThrow(/远端|HiWeb|无法/);
+  });
+
+  it("无同级 HiWeb 且启用 requireRemote 时，远端分支头包含锁定 SHA 则离线校验通过", () => {
+    const baseDir = makeTempDir("hiweb-guard-remote-ok-");
+    const { consumerDir, missingHiwebDir, commitSha } = createOfflineConsumerFixture(baseDir);
+    let receivedArgs = null;
+
+    const verified = verifyHiweb({
+      rootDir: consumerDir,
+      hiwebDir: missingHiwebDir,
+      requireRemote: true,
+      lsRemote: (rootDir, repository) => {
+        receivedArgs = [rootDir, repository];
+        return `${"b".repeat(40)}\trefs/heads/main\n${commitSha}\trefs/heads/dev\n`;
+      },
+    });
+
+    expect(receivedArgs).toEqual([consumerDir, "https://github.com/jashyng/HiWeb.git"]);
+    expect(verified.commitSha).toBe(commitSha);
+  });
+
+  it("无同级 HiWeb 且启用 requireRemote 时，远端不可达则抛出连接错误", () => {
+    const baseDir = makeTempDir("hiweb-guard-remote-err-");
+    const { consumerDir, missingHiwebDir } = createOfflineConsumerFixture(baseDir);
+
+    expect(() =>
+      verifyHiweb({
+        rootDir: consumerDir,
+        hiwebDir: missingHiwebDir,
+        requireRemote: true,
+        lsRemote: () => {
+          throw new Error("network unreachable");
+        },
+      }),
+    ).toThrow(/无法连接远端仓库 https:\/\/github\.com\/jashyng\/HiWeb\.git：network unreachable/);
+  });
+
+  it("无同级 HiWeb 且启用 requireRemote 时，远端分支头不包含锁定 SHA 则抛错", () => {
+    const baseDir = makeTempDir("hiweb-guard-remote-miss-");
+    const { consumerDir, missingHiwebDir, commitSha } = createOfflineConsumerFixture(baseDir);
+
+    expect(() =>
+      verifyHiweb({
+        rootDir: consumerDir,
+        hiwebDir: missingHiwebDir,
+        requireRemote: true,
+        lsRemote: () => `${"b".repeat(40)}\trefs/heads/dev\n${"c".repeat(40)}\trefs/heads/main\n`,
+      }),
+    ).toThrow(new RegExp(`远端 dev/main 最新头不包含锁定 SHA ${commitSha}`));
   });
 
   it("拒绝带 v 前缀或预发布后缀的非法包版本（v0.1.0 / 0.1.0-alpha.1）", () => {

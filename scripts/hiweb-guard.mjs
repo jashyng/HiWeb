@@ -665,11 +665,14 @@ function verifySiblingHiweb(rootDir, hiwebDir, lock, requireRemote) {
 /**
  * @param {string} rootDir
  * @param {{ repository: string; commitSha: string }} lock
+ * @param {(rootDir: string, repository: string) => string} [lsRemote]
  */
-function verifyRemoteWithoutSibling(rootDir, lock) {
+function verifyRemoteWithoutSibling(rootDir, lock, lsRemote) {
   let lsOutput = "";
   try {
-    lsOutput = runGit(rootDir, ["ls-remote", "--heads", lock.repository, "dev", "main"]);
+    lsOutput = lsRemote
+      ? lsRemote(rootDir, lock.repository)
+      : runGit(rootDir, ["ls-remote", "--heads", lock.repository, "dev", "main"]);
   } catch (error) {
     throw new Error(
       `未找到同级 HiWeb 且无法连接远端仓库 ${lock.repository}：${error instanceof Error ? error.message : String(error)}`,
@@ -952,13 +955,14 @@ function verifyNodeModulesClean(rootDir) {
 
 /**
  * 校验 hiweb.lock.json、package.json、pnpm-workspace.yaml、pnpm-lock.yaml、vendor/hiweb/*.tgz 与同级 HiWeb 一致性。
- * @param {{ rootDir?: string; hiwebDir?: string; requireRemote?: boolean }} [options]
+ * @param {{ rootDir?: string; hiwebDir?: string; requireRemote?: boolean; lsRemote?: (rootDir: string, repository: string) => string }} [options]
  */
 export function verifyHiweb(options = {}) {
   const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const rootDir = path.resolve(options.rootDir ?? defaultRoot);
   const hiwebDir = path.resolve(options.hiwebDir ?? resolveDefaultHiwebDir(rootDir));
   const requireRemote = options.requireRemote === true;
+  const lsRemote = options.lsRemote;
 
   const lock = readJsonFile(path.join(rootDir, "hiweb.lock.json"), "hiweb.lock.json");
   if (!lock || typeof lock !== "object") {
@@ -1010,7 +1014,7 @@ export function verifyHiweb(options = {}) {
   if (existsSync(hiwebDir)) {
     verifySiblingHiweb(rootDir, hiwebDir, { commitSha: lock.commitSha, packages: lockedPackages }, requireRemote);
   } else if (requireRemote) {
-    verifyRemoteWithoutSibling(rootDir, { repository: lock.repository, commitSha: lock.commitSha });
+    verifyRemoteWithoutSibling(rootDir, { repository: lock.repository, commitSha: lock.commitSha }, lsRemote);
   }
 
   return lock;
