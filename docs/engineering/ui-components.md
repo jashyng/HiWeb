@@ -16,8 +16,9 @@
 
 ## 3. 组件与文案规范
 
-- **精细子路径导出**：每个组件或逻辑组作为独立入口（例如 `@jashyng/hiweb-suite/button`、`@jashyng/hiweb-suite/checkbox`、`@jashyng/hiweb-suite/confirm-dialog`、`@jashyng/hiweb-suite/table`、`@jashyng/hiweb-suite/dialog`、`@jashyng/hiweb-suite/drawer`、`@jashyng/hiweb-suite/pagination`、`@jashyng/hiweb-suite/shell`），严禁导出全量组件大 barrel。
+- **精细子路径导出**：每个组件或逻辑组作为独立入口（例如 `@jashyng/hiweb-suite/button`、`@jashyng/hiweb-suite/checkbox`、`@jashyng/hiweb-suite/confirm-dialog`、`@jashyng/hiweb-suite/table`、`@jashyng/hiweb-suite/dialog`、`@jashyng/hiweb-suite/drawer`、`@jashyng/hiweb-suite/pagination`、`@jashyng/hiweb-suite/shell`、`@jashyng/hiweb-suite/zoom-pan-viewport`），严禁导出全量组件大 barrel。
 - **动画与样式对等依赖**：`packages/suite/package.json` 在 `peerDependencies` 中显式声明 `tw-animate-css` 与 `tailwindcss` 等宿主对等依赖，避免传递依赖缺失。
 - **精细客户端指令**：需要状态、事件、Portal 或 Base UI 交互原语的组件文件，第一行必须写 `"use client";`；纯 HTML 语义原语（如 `Table` 系列）保持服务端组件兼容。
-- **文案与无障碍**：库内组件默认内置英文中性文案（如 `"Close"`、`"Back"`、`"Previous"`、`"Next"`、`"Confirm"`、`"Cancel"`、`"Processing..."`），所有可见或 `aria-label` 文案均通过明确 Props 或 `labels` 对象允许消费方全量覆盖（例如传中文或 `next-intl` 翻译结果）。
-- **无业务耦合**：`SuiteAppShell`、`SuitePanelCard`、`SuitePageHeader`、`SuitePageTabBar`、`SuiteCursorPagination`、`SuiteOffsetPagination` 仅接收纯 UI 导航项和回调，绝不内嵌任何角色名（如 `admin`/`operator`）、环境路由或登录逻辑。
+- **文案与无障碍**：库内组件默认内置英文中性文案（如 `"Close"`、`"Back"`、`"Previous"`、`"Next"`、`"Confirm"`、`"Cancel"`、`"Processing..."`、`ZoomPanViewport` 的 `"Zoomable and pannable viewport"`），所有可见或 `aria-label` 文案均通过明确 Props 或 `labels` 对象允许消费方全量覆盖（例如传中文或 `next-intl` 翻译结果）。
+- **无业务耦合**：`SuiteAppShell`、`SuitePanelCard`、`SuitePageHeader`、`SuitePageTabBar`、`SuiteCursorPagination`、`SuiteOffsetPagination`、`useZoomPan` 与 `ZoomPanViewport` 仅接收纯 UI 导航项、几何焦点参数和回调，绝不内嵌任何角色名（如 `admin`/`operator`）、环境路由或登录逻辑。
+- **视口交互原语契约**：`ZoomPanViewport` 与 `useZoomPan` 仅基于 `var(--border)` / `var(--background)` 等语义令牌绘制点阵画布与焦点环，内置 `role="region"`、`tabIndex={0}`、非被动 `wheel` 指针锚点缩放（跳过 `deltaY === 0` 横向滑移）、Pointer Events 左键拖拽（兼容缺少 `setPointerCapture` 的测试环境）与 rAF 异步居中，严禁写入硬编码十六进制色号。

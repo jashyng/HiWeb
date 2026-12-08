@@ -131,6 +131,10 @@
     "./shell": {
       "types": "./dist/shell.d.ts",
       "import": "./dist/shell.js"
+    },
+    "./zoom-pan-viewport": {
+      "types": "./dist/zoom-pan-viewport.d.ts",
+      "import": "./dist/zoom-pan-viewport.js"
     }
   }
 }

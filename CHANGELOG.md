@@ -6,6 +6,7 @@
 
 ### 新增
 
+- **`@jashyng/hiweb-suite/zoom-pan-viewport`**：新增 `useZoomPan` 与 `ZoomPanViewport` 通用缩放平移视口原语（导出 `ZoomPanTransform`、`ZoomPanFocusTarget`、`UseZoomPanOptions`、`UseZoomPanResult`、`ZoomPanViewportProps` 等契约类型），支持非被动 `wheel` 指针锚点缩放（含 `deltaY === 0` 横向滑移保护与边界夹紧）、Pointer Events 左键拖拽平移与焦点归位、`+`/`=`/`-`/`_`/`0`/`Arrow*` 键盘控制、rAF 异步居中与纯语义 CSS 变量点阵画布。
 - **`@jashyng/hiweb-base/logger`**：`CreateLoggerOptions` 新增 `lockedContext`、`getLockedContext` 与 `lockedKeys`，支持从底层锁定权威上下文（如 `serviceEnv`、`release`）并在缺值时剥离外部伪造键。
 - **`@jashyng/hiweb-tooling/css-vars` 与 `hiweb-check-css-vars` CLI**：新增零依赖 CSS 自定义属性存在性检查工具与 bin 命令，校验项目 CSS 中的无 fallback `var(--...)` 引用是否已在项目 CSS、`@jashyng/hiweb-suite/tokens.css` 或运行时源码声明。
 - **`@jashyng/hiweb-suite/shell`**：`SuiteAppShellProps` 新增可选 `collapsedBrand` 属性，支持折叠态侧栏顶栏居中渲染纯图标品牌标识，并在 `<aside>` 新增 `data-collapsed` 属性与 `md:relative` 定位上下文。

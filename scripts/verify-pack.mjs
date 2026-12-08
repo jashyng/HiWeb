@@ -102,6 +102,7 @@ import { ConfirmDialog } from "@jashyng/hiweb-suite/confirm-dialog";
 import { SuiteAppShell } from "@jashyng/hiweb-suite/shell";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@jashyng/hiweb-suite/table";
 import { SuiteThemeToggle, ThemeProvider } from "@jashyng/hiweb-suite/theme";
+import { useZoomPan, ZoomPanViewport } from "@jashyng/hiweb-suite/zoom-pan-viewport";
 
 const logger = createLogger({ service: "smoke" });
 logger.info("boot", { next: sanitizeNextPath("/ok") });
@@ -109,6 +110,10 @@ void createBrowserApiClient();
 void createBrowserStore({ namespace: "smoke" });
 
 export function Demo() {
+  const zoomPan = useZoomPan({
+    active: true,
+    focusTarget: { contentWidth: 400, contentHeight: 300, focusX: 200, focusY: 150 },
+  });
   return (
     <ThemeProvider namespace="smoke">
       <SuiteAppShell currentPath="/" brand={<span>Brand</span>} navItems={[{ key: "h", href: "/", label: "Home" }]} headerRight={<SuiteThemeToggle />}>
@@ -126,6 +131,9 @@ export function Demo() {
             </TableRow>
           </TableBody>
         </Table>
+        <ZoomPanViewport controller={zoomPan} contentWidth={400} contentHeight={300}>
+          <span>Viewport</span>
+        </ZoomPanViewport>
         <ConfirmDialog open={false} onOpenChange={() => {}} title="Confirm" onConfirm={() => {}} />
       </SuiteAppShell>
     </ThemeProvider>
@@ -215,7 +223,7 @@ console.log("runtime-smoke: ok");
 }
 
 function assertBuiltArtifactsInConsumer(consumerDir) {
-  for (const clientFile of ["dialog.js", "confirm-dialog.js", "checkbox.js"]) {
+  for (const clientFile of ["dialog.js", "confirm-dialog.js", "checkbox.js", "zoom-pan-viewport.js"]) {
     const dist = readFileSync(path.join(consumerDir, "node_modules/@jashyng/hiweb-suite/dist", clientFile), "utf8");
     if (!dist.startsWith('"use client";') && !dist.startsWith("'use client';")) {
       throw new Error(`${clientFile} lost leading 'use client' directive`);
