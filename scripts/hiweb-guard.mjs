@@ -626,8 +626,9 @@ function verifyPnpmLockIntegrity(rootDir, lockedPackages) {
  * @param {string} hiwebDir
  * @param {{ commitSha: string; packages: Record<string, { version: string; tarball: string; sha256: string }> }} lock
  * @param {boolean} requireRemote
+ * @param {{ skipRemoteFetch?: boolean; fetchRemote?: (hiwebDir: string) => void }} [options]
  */
-function verifySiblingHiweb(rootDir, hiwebDir, lock, requireRemote) {
+function verifySiblingHiweb(rootDir, hiwebDir, lock, requireRemote, options = {}) {
   const head = assertCleanHiwebHead(hiwebDir);
   if (head !== lock.commitSha) {
     throw new Error(`版本锁 commitSha（${lock.commitSha}）与同级 HiWeb HEAD（${head}）不一致`);
@@ -648,8 +649,21 @@ function verifySiblingHiweb(rootDir, hiwebDir, lock, requireRemote) {
   }
 
   if (requireRemote) {
+    if (options.skipRemoteFetch !== true) {
+      try {
+        if (options.fetchRemote) {
+          options.fetchRemote(hiwebDir);
+        } else {
+          runGit(hiwebDir, ["fetch", "origin", "--quiet"]);
+        }
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        throw new Error(`无法拉取 HiWeb 远端引用（请检查网络/代理或 SSH 凭据后重试）：${detail}`, {
+          cause: error,
+        });
+      }
+    }
     try {
-      runGit(hiwebDir, ["fetch", "origin", "--quiet"]);
       execFileSync("git", ["merge-base", "--is-ancestor", lock.commitSha, "refs/remotes/origin/dev"], {
         cwd: hiwebDir,
         stdio: ["ignore", "pipe", "pipe"],
@@ -955,14 +969,20 @@ function verifyNodeModulesClean(rootDir) {
 
 /**
  * 校验 hiweb.lock.json、package.json、pnpm-workspace.yaml、pnpm-lock.yaml、vendor/hiweb/*.tgz 与同级 HiWeb 一致性。
- * @param {{ rootDir?: string; hiwebDir?: string; requireRemote?: boolean; lsRemote?: (rootDir: string, repository: string) => string }} [options]
+ * @param {{ rootDir?: string; hiwebDir?: string; requireRemote?: boolean; skipRemoteFetch?: boolean; lsRemote?: (rootDir: string, repository: string) => string; fetchRemote?: (hiwebDir: string) => void }} [options]
  */
 export function verifyHiweb(options = {}) {
   const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const rootDir = path.resolve(options.rootDir ?? defaultRoot);
   const hiwebDir = path.resolve(options.hiwebDir ?? resolveDefaultHiwebDir(rootDir));
   const requireRemote = options.requireRemote === true;
+  const skipRemoteFetch = options.skipRemoteFetch === true;
   const lsRemote = options.lsRemote;
+  const fetchRemote = options.fetchRemote;
+
+  if (skipRemoteFetch && !requireRemote) {
+    throw new Error("skipRemoteFetch 仅适用于 requireRemote: true");
+  }
 
   const lock = readJsonFile(path.join(rootDir, "hiweb.lock.json"), "hiweb.lock.json");
   if (!lock || typeof lock !== "object") {
@@ -1012,7 +1032,10 @@ export function verifyHiweb(options = {}) {
   verifyNodeModulesClean(rootDir);
 
   if (existsSync(hiwebDir)) {
-    verifySiblingHiweb(rootDir, hiwebDir, { commitSha: lock.commitSha, packages: lockedPackages }, requireRemote);
+    verifySiblingHiweb(rootDir, hiwebDir, { commitSha: lock.commitSha, packages: lockedPackages }, requireRemote, {
+      skipRemoteFetch,
+      fetchRemote,
+    });
   } else if (requireRemote) {
     verifyRemoteWithoutSibling(rootDir, { repository: lock.repository, commitSha: lock.commitSha }, lsRemote);
   }
@@ -1025,6 +1048,7 @@ function parseCliArgs(argv) {
   let sync = false;
   let verify = false;
   let requireRemote = false;
+  let skipRemoteFetch = false;
   /** @type {string | undefined} */
   let hiwebDir;
   /** @type {string | undefined} */
@@ -1035,6 +1059,7 @@ function parseCliArgs(argv) {
     if (arg === "--sync") sync = true;
     else if (arg === "--verify") verify = true;
     else if (arg === "--require-remote") requireRemote = true;
+    else if (arg === "--skip-remote-fetch") skipRemoteFetch = true;
     else if (arg === "--hiweb-dir") {
       hiwebDir = argv[i + 1];
       if (!hiwebDir) throw new Error("--hiweb-dir 缺少路径参数");
@@ -1049,12 +1074,15 @@ function parseCliArgs(argv) {
   }
 
   if (sync === verify) {
-    throw new Error("请二选一指定 --sync 或 --verify [--require-remote]");
+    throw new Error("请二选一指定 --sync 或 --verify [--require-remote [--skip-remote-fetch]]");
   }
   if (sync && requireRemote) {
     throw new Error("--require-remote 仅适用于 --verify");
   }
-  return { sync, verify, requireRemote, hiwebDir, rootDir };
+  if (skipRemoteFetch && !(verify && requireRemote)) {
+    throw new Error("--skip-remote-fetch 仅适用于 --verify --require-remote");
+  }
+  return { sync, verify, requireRemote, skipRemoteFetch, hiwebDir, rootDir };
 }
 
 function main() {
@@ -1070,6 +1098,7 @@ function main() {
     rootDir: args.rootDir,
     hiwebDir: args.hiwebDir,
     requireRemote: args.requireRemote,
+    skipRemoteFetch: args.skipRemoteFetch,
   });
   process.stdout.write(
     `hiweb-guard: 校验通过（commitSha ${lock.commitSha}，共 ${Object.keys(lock.packages).length} 个离线包${args.requireRemote ? "，已验证 origin/dev 可达" : ""}）\n`,

@@ -692,4 +692,125 @@ describe("hiweb-guard", () => {
     writeFakePnpmLock(consumerDir, { "@jashyng/hiweb-base": "jashyng-hiweb-base-0.0.1.tgz" });
     expect(verifyHiweb({ rootDir: consumerDir, hiwebDir }).commitSha).toBe(commitSha);
   });
+
+  it("同级 HiWeb 启用 requireRemote 时区分 fetch 网络失败与 origin/dev 未包含锁定 SHA", () => {
+    const baseDir = makeTempDir("hiweb-guard-sibling-remote-split-");
+    const { hiwebDir, commitSha: firstSha } = createFakeHiwebFixture(baseDir);
+
+    // 推进一个新提交并让 origin/dev 停留在旧提交 firstSha，模拟本地已提交但尚未推送 origin/dev
+    writeFileSync(path.join(hiwebDir, "README.md"), "# temp\n", "utf8");
+    git(hiwebDir, ["add", "README.md"]);
+    git(hiwebDir, ["commit", "-m", "chore: advance local dev"]);
+    const latestSha = git(hiwebDir, ["rev-parse", "HEAD"]);
+    git(hiwebDir, ["update-ref", "refs/remotes/origin/dev", firstSha]);
+
+    const consumerDir = path.join(baseDir, "AppConsumer");
+    mkdirSync(consumerDir, { recursive: true });
+    writeFileSync(
+      path.join(consumerDir, "package.json"),
+      JSON.stringify({
+        name: "app-consumer",
+        private: true,
+        dependencies: { "@jashyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
+      }),
+      "utf8",
+    );
+    writeFileSync(path.join(consumerDir, "pnpm-workspace.yaml"), "saveExact: true\n", "utf8");
+    syncHiweb({ rootDir: consumerDir, hiwebDir });
+    writeFakePnpmLock(consumerDir, { "@jashyng/hiweb-base": "jashyng-hiweb-base-0.0.1.tgz" });
+
+    // 1. fetchRemote 抛错 -> 报“无法拉取 HiWeb 远端引用”，不误报为未到达 origin/dev
+    expect(() =>
+      verifyHiweb({
+        rootDir: consumerDir,
+        hiwebDir,
+        requireRemote: true,
+        fetchRemote: () => {
+          throw new Error("ssh handshake timed out");
+        },
+      }),
+    ).toThrow(/无法拉取 HiWeb 远端引用.*ssh handshake timed out/);
+
+    // 2. fetchRemote 成功但 origin/dev 停留在旧提交 -> 报“尚未到达 HiWeb 的 origin/dev”
+    expect(() =>
+      verifyHiweb({
+        rootDir: consumerDir,
+        hiwebDir,
+        requireRemote: true,
+        fetchRemote: () => {},
+      }),
+    ).toThrow(new RegExp(`版本锁 commitSha ${latestSha} 尚未到达 HiWeb 的 origin/dev`));
+
+    // 3. skipRemoteFetch: true 跳过 fetchRemote，但仍强制执行 merge-base 祖先校验
+    let fetchCalls = 0;
+    expect(() =>
+      verifyHiweb({
+        rootDir: consumerDir,
+        hiwebDir,
+        requireRemote: true,
+        skipRemoteFetch: true,
+        fetchRemote: () => {
+          fetchCalls += 1;
+        },
+      }),
+    ).toThrow(/尚未到达 HiWeb 的 origin\/dev/);
+    expect(fetchCalls).toBe(0);
+
+    // 4. 更新 refs/remotes/origin/dev 至 latestSha 后，skipRemoteFetch: true 通过且仍不重复 fetch
+    git(hiwebDir, ["update-ref", "refs/remotes/origin/dev", latestSha]);
+    const verified = verifyHiweb({
+      rootDir: consumerDir,
+      hiwebDir,
+      requireRemote: true,
+      skipRemoteFetch: true,
+      fetchRemote: () => {
+        fetchCalls += 1;
+      },
+    });
+    expect(verified.commitSha).toBe(latestSha);
+    expect(fetchCalls).toBe(0);
+  });
+
+  it("拒绝在未联合 --verify --require-remote 时使用 skipRemoteFetch / --skip-remote-fetch", () => {
+    const baseDir = makeTempDir("hiweb-guard-skip-fetch-arg-");
+    const { hiwebDir } = createFakeHiwebFixture(baseDir);
+    const consumerDir = path.join(baseDir, "AppConsumer");
+    mkdirSync(consumerDir, { recursive: true });
+    writeFileSync(
+      path.join(consumerDir, "package.json"),
+      JSON.stringify({
+        name: "app-consumer",
+        private: true,
+        dependencies: { "@jashyng/hiweb-base": "file:./vendor/hiweb/old.tgz" },
+      }),
+      "utf8",
+    );
+    writeFileSync(path.join(consumerDir, "pnpm-workspace.yaml"), "saveExact: true\n", "utf8");
+    syncHiweb({ rootDir: consumerDir, hiwebDir });
+    writeFakePnpmLock(consumerDir, { "@jashyng/hiweb-base": "jashyng-hiweb-base-0.0.1.tgz" });
+
+    expect(() => verifyHiweb({ rootDir: consumerDir, hiwebDir, skipRemoteFetch: true })).toThrow(
+      /skipRemoteFetch 仅适用于 requireRemote/,
+    );
+
+    const guardScriptPath = path.resolve(import.meta.dirname, "hiweb-guard.mjs");
+    for (const cliArgs of [
+      ["--verify", "--skip-remote-fetch"],
+      ["--sync", "--skip-remote-fetch"],
+    ]) {
+      let caught = null;
+      try {
+        execFileSync(process.execPath, [guardScriptPath, ...cliArgs], {
+          cwd: consumerDir,
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeTruthy();
+      const stderr = caught && typeof caught === "object" && "stderr" in caught ? String(caught.stderr) : "";
+      expect(stderr).toMatch(/--skip-remote-fetch 仅适用于 --verify --require-remote/);
+    }
+  });
 });
