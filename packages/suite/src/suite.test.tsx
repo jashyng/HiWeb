@@ -14,6 +14,7 @@ import { Checkbox } from "./checkbox.js";
 import { ConfirmDialog } from "./confirm-dialog.js";
 import { Field } from "./field.js";
 import { SuiteCursorPagination, SuiteOffsetPagination } from "./pagination.js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select.js";
 import { SuiteAppShell, SuitePageHeader, SuitePageTabBar, SuitePanelCard, SuiteStatusBadge } from "./shell.js";
 import { EmptyState, InlineError, LoadingState } from "./states.js";
 import { Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "./table.js";
@@ -154,9 +155,18 @@ describe("hiweb-suite components", () => {
 
     const aside = screen.getByRole("complementary");
     expect(aside).toHaveAttribute("data-collapsed", "false");
-    expect(aside).toHaveClass("md:relative");
+    expect(aside).toHaveClass("md:sticky", "md:top-0", "md:h-dvh", "md:shrink-0");
+    expect(aside).not.toHaveClass("md:relative");
+    expect(aside.firstElementChild).toHaveClass("shrink-0");
+    expect(screen.getByRole("navigation", { name: "Main navigation" })).toHaveClass(
+      "min-h-0",
+      "flex-1",
+      "overflow-y-auto",
+    );
     expect(screen.getByText("DemoApp")).toBeInTheDocument();
-    expect(screen.getByText("FooterMeta")).toBeInTheDocument();
+    const footerText = screen.getByText("FooterMeta");
+    expect(footerText).toBeInTheDocument();
+    expect(footerText.parentElement).toHaveClass("shrink-0");
 
     await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
 
@@ -210,6 +220,103 @@ describe("hiweb-suite components", () => {
     expect(screen.getByText("DemoApp Full")).toBeInTheDocument();
     expect(screen.queryByTestId("collapsed-brand-icon")).not.toBeInTheDocument();
     expect(screen.getByText("FooterMeta")).toBeInTheDocument();
+  });
+
+  it("SuiteAppShell 剥离 query 与 hash 进行导航激活匹配，并保持 SuitePageHeader 标题扩展与操作防挤压", () => {
+    const navItems = [
+      { key: "home", href: "/", label: "Overview" },
+      { key: "items", href: "/items", label: "Items" },
+      { key: "alerts", href: "/alerts", label: "Alerts", matchPrefix: false },
+      { key: "reports", href: "/reports?preset=weekly", label: "Reports" },
+    ];
+
+    const { rerender } = render(
+      <SuiteAppShell currentPath="/items?scope=alpha#details" brand={<span>DemoApp</span>} navItems={navItems}>
+        <SuitePageHeader title="Items" description="Long description text" actions={<Button>Action</Button>} />
+      </SuiteAppShell>,
+    );
+
+    const itemsLink = screen.getByRole("link", { name: "Items" });
+    const homeLink = screen.getByRole("link", { name: "Overview" });
+    expect(itemsLink).toHaveClass("bg-sidebar-accent");
+    expect(homeLink).not.toHaveClass("bg-sidebar-accent");
+    expect(screen.getAllByRole("banner")[0]).toHaveTextContent("Items");
+
+    const titleHeading = screen.getByRole("heading", { name: "Items" });
+    expect(titleHeading.parentElement).toHaveClass("min-w-0", "flex-1");
+    const actionBtn = screen.getByRole("button", { name: "Action" });
+    expect(actionBtn.parentElement).toHaveClass("shrink-0", "flex-wrap");
+
+    rerender(
+      <SuiteAppShell currentPath="/items/42?scope=alpha" brand={<span>DemoApp</span>} navItems={navItems}>
+        <div>Subpage</div>
+      </SuiteAppShell>,
+    );
+    expect(screen.getByRole("link", { name: "Items" })).toHaveClass("bg-sidebar-accent");
+
+    rerender(
+      <SuiteAppShell currentPath="/?scope=alpha#summary" brand={<span>DemoApp</span>} navItems={navItems}>
+        <div>Home</div>
+      </SuiteAppShell>,
+    );
+    expect(screen.getByRole("link", { name: "Overview" })).toHaveClass("bg-sidebar-accent");
+    expect(screen.getByRole("link", { name: "Items" })).not.toHaveClass("bg-sidebar-accent");
+
+    rerender(
+      <SuiteAppShell currentPath="/items-archive?scope=alpha" brand={<span>DemoApp</span>} navItems={navItems}>
+        <div>Archive</div>
+      </SuiteAppShell>,
+    );
+    expect(screen.getByRole("link", { name: "Items" })).not.toHaveClass("bg-sidebar-accent");
+
+    rerender(
+      <SuiteAppShell currentPath="/alerts/detail?scope=alpha" brand={<span>DemoApp</span>} navItems={navItems}>
+        <div>Alert detail</div>
+      </SuiteAppShell>,
+    );
+    expect(screen.getByRole("link", { name: "Alerts" })).not.toHaveClass("bg-sidebar-accent");
+
+    rerender(
+      <SuiteAppShell currentPath="/reports" brand={<span>DemoApp</span>} navItems={navItems}>
+        <div>Reports</div>
+      </SuiteAppShell>,
+    );
+    expect(screen.getByRole("link", { name: "Reports" })).toHaveClass("bg-sidebar-accent");
+  });
+
+  it("SelectContent 启用自适应宽度类名并支持选择长文本选项", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+
+    const items = {
+      short: "Short",
+      long: "Long adaptive option without horizontal truncation",
+    };
+
+    render(
+      <Select defaultValue="short" items={items} onValueChange={onValueChange}>
+        <SelectTrigger aria-label="Scope selector">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="short">Short</SelectItem>
+          <SelectItem value="long">Long adaptive option without horizontal truncation</SelectItem>
+        </SelectContent>
+      </Select>,
+    );
+
+    const trigger = screen.getByRole("combobox", { name: "Scope selector" });
+    await user.click(trigger);
+
+    const content = document.querySelector('[data-slot="select-content"]');
+    expect(content).toBeInTheDocument();
+    expect(content).toHaveClass("min-w-(--anchor-width)", "w-max", "max-w-[min(24rem,calc(100vw-2rem))]");
+    expect(content).not.toHaveClass("w-(--anchor-width)");
+    expect(content).not.toHaveClass("min-w-36");
+
+    await user.click(screen.getByRole("option", { name: "Long adaptive option without horizontal truncation" }));
+    expect(onValueChange.mock.calls[0]?.[0]).toBe("long");
+    expect(trigger).toHaveTextContent("Long adaptive option without horizontal truncation");
   });
 
   it("Table 原语渲染完整语义结构与横向滚动容器", () => {

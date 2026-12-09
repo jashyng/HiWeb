@@ -83,11 +83,11 @@ export function SuitePageHeader({
 }) {
   return (
     <header className={cn("flex flex-wrap items-start justify-between gap-3", className)}>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <h1 className="text-lg font-semibold tracking-tight text-foreground">{title}</h1>
         {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
   );
 }
@@ -172,11 +172,17 @@ export interface SuiteAppShellProps {
   readonly children: ReactNode;
 }
 
+function normalizeNavPath(target: string): string {
+  return target.split(/[?#]/, 1)[0] || "/";
+}
+
 function isNavItemActive(item: SuiteNavItem, currentPath: string): boolean {
-  if (item.matchPrefix === false || item.href === "/") {
-    return currentPath === item.href;
+  const normalizedPath = normalizeNavPath(currentPath);
+  const normalizedHref = normalizeNavPath(item.href);
+  if (item.matchPrefix === false || normalizedHref === "/") {
+    return normalizedPath === normalizedHref;
   }
-  return currentPath === item.href || currentPath.startsWith(`${item.href}/`);
+  return normalizedPath === normalizedHref || normalizedPath.startsWith(`${normalizedHref}/`);
 }
 
 export function SuiteAppShell({
@@ -214,14 +220,14 @@ export function SuiteAppShell({
       <aside
         data-collapsed={collapsed ? "true" : "false"}
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-200 md:relative",
+          "fixed inset-y-0 left-0 z-40 flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-200 md:sticky md:top-0 md:h-dvh md:shrink-0",
           collapsed ? "w-[68px]" : "w-[228px]",
           mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
         )}
       >
         <div
           className={cn(
-            "relative flex h-14 items-center border-b border-sidebar-border",
+            "relative flex h-14 shrink-0 items-center border-b border-sidebar-border",
             collapsed ? "justify-center px-2" : "justify-between gap-2 px-3.5",
           )}
         >
@@ -252,7 +258,10 @@ export function SuiteAppShell({
           </button>
         </div>
 
-        <nav aria-label={labels?.navAriaLabel ?? "Main navigation"} className="flex flex-1 flex-col gap-1.5 p-2.5">
+        <nav
+          aria-label={labels?.navAriaLabel ?? "Main navigation"}
+          className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-2.5"
+        >
           {navItems.map((item) => {
             const active = isNavItemActive(item, currentPath);
             const anchorClass = cn(
@@ -286,7 +295,7 @@ export function SuiteAppShell({
         </nav>
 
         {!collapsed && sidebarFooter ? (
-          <div className="border-t border-sidebar-border p-2.5">{sidebarFooter}</div>
+          <div className="shrink-0 border-t border-sidebar-border p-2.5">{sidebarFooter}</div>
         ) : null}
       </aside>
 
