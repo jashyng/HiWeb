@@ -1,22 +1,57 @@
 "use client";
 
 import { Progress as ProgressPrimitive } from "@base-ui/react/progress";
+import { createContext, type CSSProperties, useContext } from "react";
 
 import { cn } from "./cn.js";
 
-function Progress({ className, children, value, ...props }: ProgressPrimitive.Root.Props) {
+const ProgressRatioContext = createContext<number | null | undefined>(undefined);
+
+function resolveProgressRatio(value: number | null | undefined, min = 0, max = 100): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return null;
+  }
+  if (max <= min) {
+    return 0;
+  }
+  return Math.min(1, Math.max(0, (value - min) / (max - min)));
+}
+
+function mergeIndicatorStyle(
+  ratio: number | null | undefined,
+  userStyle: ProgressPrimitive.Indicator.Props["style"],
+): ProgressPrimitive.Indicator.Props["style"] {
+  if (typeof ratio !== "number") {
+    return userStyle;
+  }
+  const scaleStyle: CSSProperties = {
+    width: "100%",
+    transform: `scaleX(${ratio})`,
+  };
+  if (typeof userStyle === "function") {
+    return (state) => ({ ...scaleStyle, ...userStyle(state) });
+  }
+  return userStyle ? { ...scaleStyle, ...userStyle } : scaleStyle;
+}
+
+function Progress({ className, children, value, min = 0, max = 100, ...props }: ProgressPrimitive.Root.Props) {
+  const ratio = resolveProgressRatio(value, min, max);
   return (
-    <ProgressPrimitive.Root
-      value={value}
-      data-slot="progress"
-      className={cn("flex flex-wrap gap-3", className)}
-      {...props}
-    >
-      {children}
-      <ProgressTrack>
-        <ProgressIndicator />
-      </ProgressTrack>
-    </ProgressPrimitive.Root>
+    <ProgressRatioContext.Provider value={ratio}>
+      <ProgressPrimitive.Root
+        value={value}
+        min={min}
+        max={max}
+        data-slot="progress"
+        className={cn("flex flex-wrap gap-3", className)}
+        {...props}
+      >
+        {children}
+        <ProgressTrack>
+          <ProgressIndicator />
+        </ProgressTrack>
+      </ProgressPrimitive.Root>
+    </ProgressRatioContext.Provider>
   );
 }
 
@@ -30,11 +65,16 @@ function ProgressTrack({ className, ...props }: ProgressPrimitive.Track.Props) {
   );
 }
 
-function ProgressIndicator({ className, ...props }: ProgressPrimitive.Indicator.Props) {
+function ProgressIndicator({ className, style, ...props }: ProgressPrimitive.Indicator.Props) {
+  const ratio = useContext(ProgressRatioContext);
   return (
     <ProgressPrimitive.Indicator
       data-slot="progress-indicator"
-      className={cn("h-full bg-primary transition-all", className)}
+      style={mergeIndicatorStyle(ratio, style)}
+      className={cn(
+        "h-full w-full origin-left bg-primary transition-transform duration-200 ease-(--ease-out)",
+        className,
+      )}
       {...props}
     />
   );

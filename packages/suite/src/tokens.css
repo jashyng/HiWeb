@@ -85,6 +85,7 @@
   --status-info-bg: oklch(0.955 0.025 250);
   --status-info-fg: oklch(0.45 0.14 255);
   --radius: 0.625rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 :root.dark,

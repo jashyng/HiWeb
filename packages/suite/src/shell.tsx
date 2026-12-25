@@ -220,7 +220,7 @@ export function SuiteAppShell({
       <aside
         data-collapsed={collapsed ? "true" : "false"}
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-200 md:sticky md:top-0 md:h-dvh md:shrink-0",
+          "fixed inset-y-0 left-0 z-40 flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-transform duration-200 ease-(--ease-out) md:sticky md:top-0 md:h-dvh md:shrink-0",
           collapsed ? "w-[68px]" : "w-[228px]",
           mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
         )}
@@ -265,7 +265,7 @@ export function SuiteAppShell({
           {navItems.map((item) => {
             const active = isNavItemActive(item, currentPath);
             const anchorClass = cn(
-              "relative flex h-10 items-center gap-2.5 rounded-lg border px-3 text-sm transition-all outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+              "relative flex h-10 items-center gap-2.5 rounded-lg border px-3 text-sm transition-[color,background-color,border-color,opacity] duration-150 ease-(--ease-out) outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
               active
                 ? "border-sidebar-primary bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-2xs"
                 : "border-transparent text-sidebar-foreground/80 hover:bg-muted hover:text-foreground",

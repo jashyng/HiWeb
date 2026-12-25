@@ -15,6 +15,7 @@
 
 ### 修复
 
+- **`@jashyng/hiweb-suite` 动效过渡与进度条合成属性优化**：在 `tokens.css` 新增 `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` 令牌；移除 `button`、`badge`、`progress`、`shell` 中的全部 `transition-all` 并统一为显式属性列表 + `ease-(--ease-out)`（`shell` 侧栏改为 `transition-transform` 消除桌面端 `width` 布局重排动画，`nav` 链接与 `badge` 限定色态/透明度，`button` 额外含 `transform`）；`Progress` / `ProgressIndicator` 在确定态下改用 `width: 100%` + `origin-left` + `transform: scaleX(ratio)` 驱动（支持自定义 `min`/`max` 夹紧与对象/函数 `style` 合并，不确定态保留 Base UI 默认行为）。
 - **`@jashyng/hiweb-base/logger` 信封防覆写**：调整日志序列化展开顺序为先展开 `entry.context` 再落入 `ts`/`level`/`service`/`event`，阻止外部上下文覆盖核心信封字段。
 - **`SuiteAppShell` 折叠态布局防遮挡**：展开态顶栏补充 `gap-2` 自然间距；折叠态在传入 `collapsedBrand` 时居中渲染纯图标并将展开按钮置于侧栏右边框中点骑跨位置（避免挤压裁切图标且不遮挡主顶栏），未传入 `collapsedBrand` 时隐藏完整 `brand` 仅居中保留展开按钮，并统一在折叠态隐藏 `sidebarFooter`。
 

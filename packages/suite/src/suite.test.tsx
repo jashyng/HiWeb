@@ -9,11 +9,13 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { Badge } from "./badge.js";
 import { Button } from "./button.js";
 import { Checkbox } from "./checkbox.js";
 import { ConfirmDialog } from "./confirm-dialog.js";
 import { Field } from "./field.js";
 import { SuiteCursorPagination, SuiteOffsetPagination } from "./pagination.js";
+import { Progress, ProgressIndicator, ProgressTrack } from "./progress.js";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select.js";
 import { SuiteAppShell, SuitePageHeader, SuitePageTabBar, SuitePanelCard, SuiteStatusBadge } from "./shell.js";
 import { EmptyState, InlineError, LoadingState } from "./states.js";
@@ -462,5 +464,99 @@ describe("hiweb-suite components", () => {
     expect(scrollbarCss).toContain("var(--muted-foreground)");
     expect(scrollbarCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(lightBlock).toContain("--ease-out: cubic-bezier(0.23, 1, 0.32, 1);");
+  });
+
+  it("Button、Badge 与 SuiteAppShell 均移除 transition-all 并使用显式过渡与 --ease-out 令牌", () => {
+    render(
+      <SuiteAppShell
+        currentPath="/"
+        brand={<span>DemoApp</span>}
+        navItems={[{ key: "home", href: "/", label: "Overview" }]}
+      >
+        <Button>Action</Button>
+        <Badge>Status</Badge>
+      </SuiteAppShell>,
+    );
+
+    const button = screen.getByRole("button", { name: "Action" });
+    expect(button.className).not.toContain("transition-all");
+    expect(button).toHaveClass(
+      "transition-[color,background-color,border-color,opacity,transform]",
+      "duration-150",
+      "ease-(--ease-out)",
+    );
+
+    const badge = screen.getByText("Status");
+    expect(badge.className).not.toContain("transition-all");
+    expect(badge).toHaveClass(
+      "transition-[color,background-color,border-color,opacity]",
+      "duration-150",
+      "ease-(--ease-out)",
+    );
+
+    const aside = screen.getByRole("complementary");
+    expect(aside.className).not.toContain("transition-all");
+    expect(aside).toHaveClass("transition-transform", "duration-200", "ease-(--ease-out)");
+
+    const navLink = screen.getByRole("link", { name: "Overview" });
+    expect(navLink.className).not.toContain("transition-all");
+    expect(navLink).toHaveClass(
+      "transition-[color,background-color,border-color,opacity]",
+      "duration-150",
+      "ease-(--ease-out)",
+    );
+  });
+
+  it("Progress 与 ProgressIndicator 使用 origin-left scaleX 合成过渡并支持自定义区间、夹紧、不确定态及样式合并", () => {
+    const { container, rerender } = render(<Progress value={40} aria-label="默认进度" />);
+    const indicator = () => container.querySelector('[data-slot="progress-indicator"]') as HTMLElement;
+
+    expect(indicator().className).not.toContain("transition-all");
+    expect(indicator()).toHaveClass(
+      "w-full",
+      "origin-left",
+      "transition-transform",
+      "duration-200",
+      "ease-(--ease-out)",
+    );
+    expect(indicator().style.width).toBe("100%");
+    expect(indicator().style.transform).toBe("scaleX(0.4)");
+
+    rerender(<Progress value={25} min={0} max={50} aria-label="自定义区间" />);
+    expect(indicator().style.width).toBe("100%");
+    expect(indicator().style.transform).toBe("scaleX(0.5)");
+
+    rerender(<Progress value={-10} aria-label="下界夹紧" />);
+    expect(indicator().style.transform).toBe("scaleX(0)");
+
+    rerender(<Progress value={150} aria-label="上界夹紧" />);
+    expect(indicator().style.transform).toBe("scaleX(1)");
+
+    rerender(
+      <Progress value={60} aria-label="组合写法">
+        <ProgressTrack>
+          <ProgressIndicator className="bg-destructive" style={{ opacity: 0.85 }} />
+        </ProgressTrack>
+      </Progress>,
+    );
+    expect(indicator().style.width).toBe("100%");
+    expect(indicator().style.transform).toBe("scaleX(0.6)");
+    expect(indicator().style.opacity).toBe("0.85");
+
+    rerender(
+      <Progress value={80} aria-label="函数样式合并">
+        <ProgressTrack>
+          <ProgressIndicator style={() => ({ opacity: 0.75, transform: "scaleX(0.8) translateZ(0)" })} />
+        </ProgressTrack>
+      </Progress>,
+    );
+    expect(indicator().style.width).toBe("100%");
+    expect(indicator().style.opacity).toBe("0.75");
+    expect(indicator().style.transform).toBe("scaleX(0.8) translateZ(0px)");
+
+    rerender(<Progress value={null} aria-label="不确定态" />);
+    expect(indicator()).toHaveAttribute("data-indeterminate");
+    expect(indicator().style.transform).toBe("");
   });
 });

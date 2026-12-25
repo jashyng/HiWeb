@@ -7,6 +7,7 @@
 - `@jashyng/hiweb-suite/tokens.css` 内置 `@source "./";` 声明，使使用 Tailwind CSS v4 的消费项目在 `@import "@jashyng/hiweb-suite/tokens.css";` 时自动扫描组件产物中的工具类，无需手工配置 `node_modules` 扫描路径。
 - 令牌全部采用语义命名（`--background`、`--foreground`、`--card`、`--primary`、`--secondary`、`--muted`、`--accent`、`--destructive`、`--border`、`--input`、`--ring`、`--sidebar-*` 及状态令牌 `--status-success-*` / `--status-warning-*` / `--status-danger-*`）。
 - 消费项目可在自身的 `globals.css` 中覆写任意语义变量以呈现独特品牌视觉，组件内部禁止写死具体色号（如 `#005eeb`、`bg-slate-900`）。
+- **默认缓动令牌（`--ease-out`）**：`:root` 声明 `--ease-out: cubic-bezier(0.23, 1, 0.32, 1);`，消费项目可在自身 `globals.css` 中覆写，基础交互组件统一经 `ease-(--ease-out)` 引用。
 - **双主题 `color-scheme` 与语义细滚动条**：`:root` 声明 `color-scheme: light`，`:root.dark, :root[data-theme="dark"]` 声明 `color-scheme: dark`，使浅/深双态下的原生表单控件与滚动条底槽同向自适应；文件末尾基于既有语义变量 `var(--muted-foreground)` 定义通用纤细低干扰滚动条（覆盖标准 `scrollbar-width` / `scrollbar-color` 与 `::-webkit-scrollbar` 系列伪元素），严禁硬编码十六进制色号，确保下游 `hiweb-check-css-vars` 校验通过。
 
 ## 2. 主题切换与首屏防闪烁
@@ -21,4 +22,5 @@
 - **精细客户端指令**：需要状态、事件、Portal 或 Base UI 交互原语的组件文件，第一行必须写 `"use client";`；纯 HTML 语义原语（如 `Table` 系列）保持服务端组件兼容。
 - **文案与无障碍**：库内组件默认内置英文中性文案（如 `"Close"`、`"Back"`、`"Previous"`、`"Next"`、`"Confirm"`、`"Cancel"`、`"Processing..."`、`ZoomPanViewport` 的 `"Zoomable and pannable viewport"`），所有可见或 `aria-label` 文案均通过明确 Props 或 `labels` 对象允许消费方全量覆盖（例如传中文或 `next-intl` 翻译结果）。
 - **无业务耦合**：`SuiteAppShell`、`SuitePanelCard`、`SuitePageHeader`、`SuitePageTabBar`、`SuiteCursorPagination`、`SuiteOffsetPagination`、`useZoomPan` 与 `ZoomPanViewport` 仅接收纯 UI 导航项、几何焦点参数和回调，绝不内嵌任何角色名（如 `admin`/`operator`）、环境路由或登录逻辑。
+- **显式过渡与合成属性动画**：基础组件（`Button`、`Badge`、`Progress`、`SuiteAppShell`）禁用无边界 `transition-all`，一律显式声明受影响属性（色态/透明度或 `transform`）并配合 `ease-(--ease-out)`；`Progress` / `ProgressIndicator` 在确定态下以 `width: 100%` + `origin-left` + `transform: scaleX(ratio)` 驱动（支持对象/函数 `style` 合并，不确定态保留 Base UI `data-indeterminate`），`SuiteAppShell` 侧栏仅对移动端抽屉滑入滑出应用 `transition-transform` 而避免动画化桌面端 `width`。
 - **视口交互原语契约**：`ZoomPanViewport` 与 `useZoomPan` 仅基于 `var(--border)` / `var(--background)` 等语义令牌绘制点阵画布与焦点环，内置 `role="region"`、`tabIndex={0}`、非被动 `wheel` 指针锚点缩放（跳过 `deltaY === 0` 横向滑移）、Pointer Events 左键拖拽（兼容缺少 `setPointerCapture` 的测试环境）与 rAF 异步居中，严禁写入硬编码十六进制色号。
