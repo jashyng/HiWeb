@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { act } from "react";
 import { hydrateRoot } from "react-dom/client";
@@ -287,7 +287,6 @@ describe("hiweb-suite components", () => {
   });
 
   it("SelectContent 启用自适应宽度类名并支持选择长文本选项", async () => {
-    const user = userEvent.setup();
     const onValueChange = vi.fn();
 
     const items = {
@@ -308,15 +307,17 @@ describe("hiweb-suite components", () => {
     );
 
     const trigger = screen.getByRole("combobox", { name: "Scope selector" });
-    await user.click(trigger);
+    fireEvent.click(trigger);
 
+    const option = await screen.findByRole("option", { name: "Long adaptive option without horizontal truncation" });
     const content = document.querySelector('[data-slot="select-content"]');
     expect(content).toBeInTheDocument();
     expect(content).toHaveClass("min-w-(--anchor-width)", "w-max", "max-w-[min(24rem,calc(100vw-2rem))]");
     expect(content).not.toHaveClass("w-(--anchor-width)");
     expect(content).not.toHaveClass("min-w-36");
 
-    await user.click(screen.getByRole("option", { name: "Long adaptive option without horizontal truncation" }));
+    fireEvent.pointerDown(option);
+    fireEvent.click(option);
     expect(onValueChange.mock.calls[0]?.[0]).toBe("long");
     expect(trigger).toHaveTextContent("Long adaptive option without horizontal truncation");
   });
