@@ -482,7 +482,7 @@ describe("hiweb-suite components", () => {
     const button = screen.getByRole("button", { name: "Action" });
     expect(button.className).not.toContain("transition-all");
     expect(button).toHaveClass(
-      "transition-[color,background-color,border-color,opacity,transform]",
+      "transition-[color,background-color,border-color,opacity,transform,translate]",
       "duration-150",
       "ease-(--ease-out)",
     );
@@ -557,6 +557,14 @@ describe("hiweb-suite components", () => {
 
     rerender(<Progress value={null} aria-label="不确定态" />);
     expect(indicator()).toHaveAttribute("data-indeterminate");
+    expect(indicator()).not.toHaveClass("w-full");
     expect(indicator().style.transform).toBe("");
+
+    rerender(<Progress value={20} min={Number.NaN} max={100} aria-label="非有限边界" />);
+    expect(indicator()).not.toHaveClass("w-full");
+    expect(indicator().style.transform).toBe("");
+
+    rerender(<Progress value={10} min={5} max={5} aria-label="退化区间上限" />);
+    expect(indicator().style.transform).toBe("scaleX(1)");
   });
 });

@@ -8,11 +8,11 @@ import { cn } from "./cn.js";
 const ProgressRatioContext = createContext<number | null | undefined>(undefined);
 
 function resolveProgressRatio(value: number | null | undefined, min = 0, max = 100): number | null {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
+  if (typeof value !== "number" || !Number.isFinite(value) || !Number.isFinite(min) || !Number.isFinite(max)) {
     return null;
   }
   if (max <= min) {
-    return 0;
+    return value > max ? 1 : 0;
   }
   return Math.min(1, Math.max(0, (value - min) / (max - min)));
 }
@@ -21,7 +21,7 @@ function mergeIndicatorStyle(
   ratio: number | null | undefined,
   userStyle: ProgressPrimitive.Indicator.Props["style"],
 ): ProgressPrimitive.Indicator.Props["style"] {
-  if (typeof ratio !== "number") {
+  if (typeof ratio !== "number" || !Number.isFinite(ratio)) {
     return userStyle;
   }
   const scaleStyle: CSSProperties = {
@@ -67,12 +67,14 @@ function ProgressTrack({ className, ...props }: ProgressPrimitive.Track.Props) {
 
 function ProgressIndicator({ className, style, ...props }: ProgressPrimitive.Indicator.Props) {
   const ratio = useContext(ProgressRatioContext);
+  const isDeterminate = typeof ratio === "number" && Number.isFinite(ratio);
   return (
     <ProgressPrimitive.Indicator
       data-slot="progress-indicator"
       style={mergeIndicatorStyle(ratio, style)}
       className={cn(
-        "h-full w-full origin-left bg-primary transition-transform duration-200 ease-(--ease-out)",
+        "h-full origin-left bg-primary transition-transform duration-200 ease-(--ease-out)",
+        isDeterminate && "w-full",
         className,
       )}
       {...props}
