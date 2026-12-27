@@ -36,10 +36,77 @@ describe("session-crypto", () => {
     const parts = token.split(".");
     const tampered = `${parts[0]}.${parts[1]}.${parts[2]!.slice(0, -2)}AA`;
     expect(await cipher.open(tampered)).toBeNull();
+    expect(await cipher.open(`v1z.${parts[1]}.${parts[2]}`)).toBeNull();
     expect(await cipher.open("v2.a.b")).toBeNull();
     expect(await cipher.open("x".repeat(4500))).toBeNull();
     expect(cipher.needsRefresh(1050, 120, 1000)).toBe(true);
     expect(cipher.needsRefresh(1500, 120, 1000)).toBe(false);
+  });
+
+  it("支持 v1z deflate-raw 自动压缩、旧版 v1 兼容、防解压炸弹与 seal 超长显式阻断", async () => {
+    const LargeSchema = z.object({
+      userId: z.string().min(1),
+      expiresAt: z.number().int(),
+      permissions: z.array(z.string()),
+    });
+    const payload = {
+      userId: "u-high-priv",
+      expiresAt: 2000,
+      permissions: Array.from({ length: 65 }, (_, i) => `admin.resource_${i % 15}.read_and_manage`),
+    };
+    const autoCipher = createSessionCipher({
+      secret,
+      keyPrefix: "hiweb-test-z",
+      validate: (raw) => {
+        const res = LargeSchema.safeParse(raw);
+        return res.success ? res.data : null;
+      },
+    });
+    const legacyCipher = createSessionCipher({
+      secret,
+      keyPrefix: "hiweb-test-z",
+      compression: "off",
+      validate: (raw) => {
+        const res = LargeSchema.safeParse(raw);
+        return res.success ? res.data : null;
+      },
+    });
+
+    const compressedToken = await autoCipher.seal(payload);
+    const legacyToken = await legacyCipher.seal(payload);
+    expect(compressedToken.startsWith("v1z.")).toBe(true);
+    expect(legacyToken.startsWith("v1.")).toBe(true);
+    expect(compressedToken.length).toBeLessThan(legacyToken.length * 0.5);
+    expect(await autoCipher.open(compressedToken)).toEqual(payload);
+    // 旧版 v1. Cookie 可被默认 auto 模式无缝解封
+    expect(await autoCipher.open(legacyToken)).toEqual(payload);
+    // 篡改前缀 v1z. -> v1. 必须被 GCM AAD 拦截
+    const zParts = compressedToken.split(".");
+    expect(await autoCipher.open(`v1.${zParts[1]}.${zParts[2]}`)).toBeNull();
+
+    // 防解压炸弹：超出 maxDecompressedBytes 时返回 null
+    const smallLimitCipher = createSessionCipher({
+      secret,
+      keyPrefix: "hiweb-test-z",
+      maxDecompressedBytes: 64,
+      validate: (raw) => {
+        const res = LargeSchema.safeParse(raw);
+        return res.success ? res.data : null;
+      },
+    });
+    expect(await smallLimitCipher.open(compressedToken)).toBeNull();
+
+    // seal() 超出 maxCookieLength 显式抛错，杜绝“能密封但 open() 静默返回 null”
+    const tightCipher = createSessionCipher({
+      secret,
+      keyPrefix: "hiweb-test-z",
+      maxCookieLength: 100,
+      validate: (raw) => {
+        const res = LargeSchema.safeParse(raw);
+        return res.success ? res.data : null;
+      },
+    });
+    await expect(tightCipher.seal(payload)).rejects.toMatchObject({ code: "SESSION_COOKIE_TOO_LARGE" });
   });
 
   it("拒绝弱密钥", () => {
