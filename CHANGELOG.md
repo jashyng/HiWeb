@@ -6,6 +6,9 @@
 
 ### 新增
 
+- **`@jashyng/hiweb-suite/callout`**：新增服务端组件兼容的多语义提示框原语 `Callout` 与 `calloutVariants`（导出 `CalloutTone`、`CalloutProps`），支持 `info` / `tip` / `warning` / `danger` 四类语义基调、可选标题、自定义或隐藏图标槽位、浅/深双主题高对比度语义状态令牌及无障碍角色（默认 `note` / `alert` 并支持覆盖）。
+- **`@jashyng/hiweb-suite/accordion` 与 `tokens.css` 打印展开契约**：新增基于 `@base-ui/react/accordion` 的无障碍折叠面板原语 `Accordion`、`AccordionItem`、`AccordionTrigger` 与 `AccordionContent`（导出对应 `Props` 类型），支持单选/多选与受控/非受控模式、`Enter`/`Space`/`ArrowUp`/`ArrowDown`/`Home`/`End` 键盘交互、`prefers-reduced-motion` 减弱动态效果，以及通过默认保持挂载与 `tokens.css` `@layer base` `@media print` 规则在打印媒体下自动展开全部面板内容（支持 `expandOnPrint={false}` 按需关闭）。
+- **`@jashyng/hiweb-tooling/eslint` 配置 C 静态内容站单测核验**：补充 `createLayeredImportRestrictions({ runtime: "spa" })` 面向无后端 API 静态内容站（含嵌套路由、静态内容模块、UI 子路径直引与 `routeTree.gen.ts` 豁免）的开箱兼容及逆向/深层/服务端阻断单元测试。
 - **`@jashyng/hiweb-core/session-crypto`**：`SessionCipherOptions` 新增可选 `compression?: "auto" | "off"`（默认 `"auto"`）与 `maxDecompressedBytes?: number`（默认 `32768`），并导出 `SessionCompressionMode`；基于纯 Web 标准 `CompressionStream("deflate-raw")` / `DecompressionStream("deflate-raw")` 在压缩后更短时输出 `v1z.` 前缀并绑定 AES-GCM `additionalData`（防前缀降级篡改），同时无缝兼容既有 `v1.` Cookie、流式阻断超限解压载荷，并在 `seal()` 超出 `maxCookieLength` 时显式抛出 `SESSION_COOKIE_TOO_LARGE`。
 - **`@jashyng/hiweb-suite/zoom-pan-viewport`**：新增 `useZoomPan` 与 `ZoomPanViewport` 通用缩放平移视口原语（导出 `ZoomPanTransform`、`ZoomPanFocusTarget`、`UseZoomPanOptions`、`UseZoomPanResult`、`ZoomPanViewportProps` 等契约类型），支持非被动 `wheel` 指针锚点缩放（含 `deltaY === 0` 横向滑移保护与边界夹紧）、Pointer Events 左键拖拽平移与焦点归位、`+`/`=`/`-`/`_`/`0`/`Arrow*` 键盘控制、rAF 异步居中与纯语义 CSS 变量点阵画布。
 - **`@jashyng/hiweb-base/logger`**：`CreateLoggerOptions` 新增 `lockedContext`、`getLockedContext` 与 `lockedKeys`，支持从底层锁定权威上下文（如 `serviceEnv`、`release`）并在缺值时剥离外部伪造键。

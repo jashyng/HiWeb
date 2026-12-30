@@ -154,3 +154,16 @@
   border: 2px solid transparent;
   background-clip: content-box;
 }
+
+@layer base {
+  @media print {
+    [data-slot="accordion-content"][data-print-expand="true"],
+    [data-slot="accordion-content"][data-print-expand="true"][hidden] {
+      display: block !important;
+      height: auto !important;
+      overflow: visible !important;
+      opacity: 1 !important;
+      content-visibility: visible !important;
+    }
+  }
+}

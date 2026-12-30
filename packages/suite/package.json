@@ -48,6 +48,10 @@
       "types": "./dist/theme-script.d.ts",
       "import": "./dist/theme-script.js"
     },
+    "./accordion": {
+      "types": "./dist/accordion.d.ts",
+      "import": "./dist/accordion.js"
+    },
     "./badge": {
       "types": "./dist/badge.d.ts",
       "import": "./dist/badge.js"
@@ -55,6 +59,10 @@
     "./button": {
       "types": "./dist/button.d.ts",
       "import": "./dist/button.js"
+    },
+    "./callout": {
+      "types": "./dist/callout.d.ts",
+      "import": "./dist/callout.js"
     },
     "./card": {
       "types": "./dist/card.d.ts",

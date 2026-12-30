@@ -96,7 +96,9 @@ import { createLogger } from "@jashyng/hiweb-base/logger";
 import { sanitizeNextPath } from "@jashyng/hiweb-core/url";
 import { createBrowserApiClient } from "@jashyng/hiweb-net/browser-client";
 import { createBrowserStore } from "@jashyng/hiweb-store/browser-store";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@jashyng/hiweb-suite/accordion";
 import { Button } from "@jashyng/hiweb-suite/button";
+import { Callout } from "@jashyng/hiweb-suite/callout";
 import { Checkbox } from "@jashyng/hiweb-suite/checkbox";
 import { ConfirmDialog } from "@jashyng/hiweb-suite/confirm-dialog";
 import { SuiteAppShell } from "@jashyng/hiweb-suite/shell";
@@ -118,6 +120,15 @@ export function Demo() {
     <ThemeProvider namespace="smoke">
       <SuiteAppShell currentPath="/" brand={<span>Brand</span>} navItems={[{ key: "h", href: "/", label: "Home" }]} headerRight={<SuiteThemeToggle />}>
         <Button>HiWeb</Button>
+        <Callout tone="info" title="Notice">
+          Smoke callout content
+        </Callout>
+        <Accordion defaultValue={["faq-1"]}>
+          <AccordionItem value="faq-1">
+            <AccordionTrigger>Question</AccordionTrigger>
+            <AccordionContent>Answer</AccordionContent>
+          </AccordionItem>
+        </Accordion>
         <Checkbox checked={false} onCheckedChange={() => {}} />
         <Table>
           <TableHeader>
@@ -223,11 +234,15 @@ console.log("runtime-smoke: ok");
 }
 
 function assertBuiltArtifactsInConsumer(consumerDir) {
-  for (const clientFile of ["dialog.js", "confirm-dialog.js", "checkbox.js", "zoom-pan-viewport.js"]) {
+  for (const clientFile of ["accordion.js", "dialog.js", "confirm-dialog.js", "checkbox.js", "zoom-pan-viewport.js"]) {
     const dist = readFileSync(path.join(consumerDir, "node_modules/@jashyng/hiweb-suite/dist", clientFile), "utf8");
     if (!dist.startsWith('"use client";') && !dist.startsWith("'use client';")) {
       throw new Error(`${clientFile} lost leading 'use client' directive`);
     }
+  }
+  const calloutDist = readFileSync(path.join(consumerDir, "node_modules/@jashyng/hiweb-suite/dist/callout.js"), "utf8");
+  if (calloutDist.startsWith('"use client"') || calloutDist.startsWith("'use client'")) {
+    throw new Error("callout.js should remain Server Component compatible without 'use client' directive");
   }
   const bffDist = readFileSync(path.join(consumerDir, "node_modules/@jashyng/hiweb-next/dist/bff.js"), "utf8");
   if (!bffDist.startsWith('import "server-only";')) {
@@ -249,6 +264,13 @@ function assertBuiltArtifactsInConsumer(consumerDir) {
   const cssOut = readFileSync(path.join(distAssets, cssFile), "utf8");
   if (!cssOut.includes("--primary") || !cssOut.includes(".bg-primary") || !cssOut.includes(".rounded-xl")) {
     throw new Error("Tailwind v4 did not compile tokens or suite utility classes");
+  }
+  if (
+    !cssOut.includes(".bg-status-info-bg") ||
+    !cssOut.includes("accordion-content") ||
+    !cssOut.includes("prefers-reduced-motion:reduce")
+  ) {
+    throw new Error("Tailwind v4 did not compile Callout status classes or Accordion print/reduced-motion CSS");
   }
 }
 

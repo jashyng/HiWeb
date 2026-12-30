@@ -19,6 +19,7 @@ function lintImports(
   const linter = new Linter({ configType: "flat" });
   const configs = [
     {
+      files: ["**/*.{ts,tsx,js,jsx,mjs,cjs}"],
       languageOptions: {
         parser: tseslint.parser,
         parserOptions: { ecmaFeatures: { jsx: true } },
@@ -278,6 +279,125 @@ describe("tooling presets", () => {
       { runtime: "spa" },
     );
     expect(routeViolationInFeature).toHaveLength(1);
+  });
+
+  it("createLayeredImportRestrictions（配置 C 静态内容站）对无后端 API 的静态内容模块与页面路由开箱兼容无误报", () => {
+    const spaStaticOptions = { runtime: "spa" as const, ignores: ["src/routeTree.gen.ts"] };
+
+    // 1. 路由入口与嵌套内容页：允许导入功能公开入口、实体公开入口、共享模块、静态内容源与 hiweb-suite UI 子路径
+    expect(
+      lintImports(
+        `import { GuidePage, TableOfContents } from "@/features/guides";
+         import { GuideMeta } from "@/entities/guide";
+         import { siteConfig } from "@/shared/config/site";
+         import { themeStorage } from "@/shared/lib/storage";
+         import { chapters } from "@/content/chapters";
+         import { Callout } from "@jashyng/hiweb-suite/callout";
+         import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@jashyng/hiweb-suite/accordion";
+         import { ThemeProvider } from "@jashyng/hiweb-suite/theme";
+         void [GuidePage, TableOfContents, GuideMeta, siteConfig, themeStorage, chapters, Callout, Accordion, AccordionContent, AccordionItem, AccordionTrigger, ThemeProvider];`,
+        "src/routes/guides/$section/$slug.tsx",
+        spaStaticOptions,
+      ),
+    ).toEqual([]);
+
+    // 路由根装配文件（src/app/router.tsx）允许组合 routes 与 routeTree.gen
+    expect(
+      lintImports(
+        `import { routeTree } from "../routeTree.gen";
+         import { Providers } from "@/app/providers";
+         import { siteConfig } from "@/shared/config/site";
+         void [routeTree, Providers, siteConfig];`,
+        "src/app/router.tsx",
+        spaStaticOptions,
+      ),
+    ).toEqual([]);
+
+    // 顶层静态内容模块与自动生成的 routeTree.gen.ts 均不触发误报
+    expect(
+      lintImports(
+        `import { Route as GuideRoute } from "./routes/guides/$section/$slug";
+         void GuideRoute;`,
+        "src/routeTree.gen.ts",
+        spaStaticOptions,
+      ),
+    ).toEqual([]);
+    expect(
+      lintImports(
+        `import { Callout } from "@jashyng/hiweb-suite/callout";
+         export const chapters = [{ slug: "intro", component: Callout }];`,
+        "src/content/chapters.ts",
+        spaStaticOptions,
+      ),
+    ).toEqual([]);
+
+    // 2. 静态内容功能模块（model 纯函数与展示组件）：允许同功能相对导入（含 server-guide 等非 server 目录名）、实体入口、共享工具与 hiweb-suite
+    expect(
+      lintImports(
+        `import { Callout } from "@jashyng/hiweb-suite/callout";
+         import { Accordion } from "@jashyng/hiweb-suite/accordion";
+         import { GuideMeta } from "@/entities/guide";
+         import { formatSlug } from "@/shared/lib/slug";
+         import { buildToc } from "../model/toc";
+         import { serverGuideSection } from "../model/server-guide";
+         void [Callout, Accordion, GuideMeta, formatSlug, buildToc, serverGuideSection];`,
+        "src/features/guides/components/article-view.tsx",
+        spaStaticOptions,
+      ),
+    ).toEqual([]);
+
+    // 3. 共享非 UI 适配层（shared/lib、shared/config）允许封装 hiweb-store / hiweb-base，shared/ui 仅限 hiweb-suite
+    expect(
+      lintImports(
+        `import { createBrowserStore } from "@jashyng/hiweb-store/browser-store";
+         import { createDateFormatter } from "@jashyng/hiweb-base/format";
+         void [createBrowserStore, createDateFormatter];`,
+        "src/shared/lib/storage.ts",
+        spaStaticOptions,
+      ),
+    ).toEqual([]);
+    expect(
+      lintImports(
+        `import { Callout } from "@jashyng/hiweb-suite/callout";
+         void Callout;`,
+        "src/shared/ui/notice-banner.tsx",
+        spaStaticOptions,
+      ),
+    ).toEqual([]);
+
+    // 4. 负向红线仍精确阻断：页面/功能直引非 UI hiweb 包、hiweb-next、跨功能深层导入、逆向依赖 routes 与 server 层
+    expect(
+      lintImports(
+        `import { createBrowserStore } from "@jashyng/hiweb-store/browser-store";
+         import { buildSecurityHeaders } from "@jashyng/hiweb-next/headers";
+         import { raw } from "@/features/search/model/index-builder";
+         import { env } from "@/server/env";
+         void [createBrowserStore, buildSecurityHeaders, raw, env];`,
+        "src/routes/search.tsx",
+        spaStaticOptions,
+      ),
+    ).toHaveLength(4);
+
+    expect(
+      lintImports(
+        `import { Route } from "@/routes/guides/$section/$slug";
+         import { internal } from "@/features/search/components/search-box";
+         import { createBrowserStore } from "@jashyng/hiweb-store/browser-store";
+         void [Route, internal, createBrowserStore];`,
+        "src/features/guides/model/toc.ts",
+        spaStaticOptions,
+      ),
+    ).toHaveLength(3);
+
+    expect(
+      lintImports(
+        `import { createBrowserStore } from "@jashyng/hiweb-store/browser-store";
+         import { GuidePage } from "@/features/guides";
+         void [createBrowserStore, GuidePage];`,
+        "src/shared/ui/notice-banner.tsx",
+        spaStaticOptions,
+      ),
+    ).toHaveLength(2);
   });
 
   it("createCodeQualityRules 强制 3.0 规模上限与质量规则并支持豁免", () => {
