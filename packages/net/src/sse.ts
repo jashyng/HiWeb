@@ -1,4 +1,4 @@
-import { composeAbortSignal } from "./browser-client.js";
+import { createScopedAbortSignal } from "./browser-client.js";
 import { createStandardEnvelopeDecoder, type EnvelopeDecoder } from "./envelope.js";
 import { ClientApiError } from "./errors.js";
 
@@ -108,6 +108,7 @@ export async function fetchSse(url: string, options: FetchSseOptions): Promise<v
     body = JSON.stringify(options.json);
   }
 
+  const { signal, cleanup } = createScopedAbortSignal(options.signal, options.timeoutMs);
   let response: Response;
   try {
     response = await fetchImpl(url, {
@@ -115,13 +116,15 @@ export async function fetchSse(url: string, options: FetchSseOptions): Promise<v
       headers,
       body,
       credentials: options.credentials ?? "same-origin",
-      signal: composeAbortSignal(options.signal, options.timeoutMs),
+      signal,
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError" && options.signal?.aborted) {
       throw error;
     }
     throw new ClientApiError(0, "NETWORK_ERROR", messages.network, { cause: error });
+  } finally {
+    cleanup();
   }
 
   if (!response.ok || !response.body) {

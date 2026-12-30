@@ -1,6 +1,6 @@
 import { buildUrlWithQuery, type QueryParamValue } from "@jashyng/hiweb-core/url";
 
-import { composeAbortSignal } from "./browser-client.js";
+import { createScopedAbortSignal } from "./browser-client.js";
 import { createStandardEnvelopeDecoder, type EnvelopeDecoder } from "./envelope.js";
 import { UpstreamApiError } from "./errors.js";
 
@@ -86,13 +86,14 @@ export function createUpstreamClient(options: UpstreamClientOptions): UpstreamCl
       body = JSON.stringify(req.json);
     }
 
+    const { signal, cleanup } = createScopedAbortSignal(req.signal, req.timeoutMs ?? defaultTimeoutMs);
     try {
       return await fetchImpl(url, {
         method: req.method ?? (body !== undefined ? "POST" : "GET"),
         headers,
         body,
         cache: "no-store",
-        signal: composeAbortSignal(req.signal, req.timeoutMs ?? defaultTimeoutMs),
+        signal,
       });
     } catch (error) {
       const isTimeout = error instanceof DOMException && error.name === "TimeoutError";
@@ -102,6 +103,8 @@ export function createUpstreamClient(options: UpstreamClientOptions): UpstreamCl
         isTimeout ? messages.timeout : messages.unavailable,
         { cause: error },
       );
+    } finally {
+      cleanup();
     }
   };
 
