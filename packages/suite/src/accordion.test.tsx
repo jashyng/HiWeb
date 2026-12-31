@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion.js";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, type AccordionProps } from "./accordion.js";
 
 describe("hiweb-suite accordion", () => {
   it("支持单选展开收起、multiple 多选展开、受控模式与禁用项", async () => {
@@ -293,5 +293,245 @@ describe("hiweb-suite accordion", () => {
     expect(tokensCss).toContain("display: block !important;");
     expect(tokensCss).toContain("height: auto !important;");
     expect(tokensCss).toContain("overflow: visible !important;");
+  });
+
+  it("正确继承根级 keepMounted 与 hiddenUntilFound 契约且不触发 Base UI 冲突告警", async () => {
+    const user = userEvent.setup();
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      // 1. <Accordion keepMounted={false}>：即使默认 expandOnPrint=true，闭合面板也不应保持挂载
+      const { container, rerender } = render(
+        <Accordion keepMounted={false}>
+          <AccordionItem value="km1">
+            <AccordionTrigger>Unmounted section</AccordionTrigger>
+            <AccordionContent>Lazy panel body</AccordionContent>
+          </AccordionItem>
+        </Accordion>,
+      );
+
+      expect(container.querySelector('[data-slot="accordion-content"]')).not.toBeInTheDocument();
+      expect(screen.queryByText("Lazy panel body")).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Unmounted section" }));
+      expect(screen.getByText("Lazy panel body")).toBeVisible();
+
+      // 2. <Accordion expandOnPrint={false} keepMounted>：显式 keepMounted 不应被 expandOnPrint=false 覆写
+      rerender(
+        <Accordion expandOnPrint={false} keepMounted>
+          <AccordionItem value="km2">
+            <AccordionTrigger>Kept section</AccordionTrigger>
+            <AccordionContent>Kept closed body</AccordionContent>
+          </AccordionItem>
+        </Accordion>,
+      );
+
+      const keptPanel = container.querySelector('[data-slot="accordion-content"]');
+      expect(keptPanel).toBeInTheDocument();
+      expect(keptPanel).toHaveAttribute("hidden");
+      expect(keptPanel).toHaveAttribute("data-print-expand", "false");
+      expect(keptPanel).toHaveTextContent("Kept closed body");
+
+      // 3. <Accordion hiddenUntilFound expandOnPrint={false}>：闭合面板保留挂载且无 Base UI 告警
+      rerender(
+        <Accordion hiddenUntilFound expandOnPrint={false}>
+          <AccordionItem value="km3">
+            <AccordionTrigger>Searchable section</AccordionTrigger>
+            <AccordionContent>Until-found body</AccordionContent>
+          </AccordionItem>
+        </Accordion>,
+      );
+
+      const searchablePanel = container.querySelector('[data-slot="accordion-content"]');
+      expect(searchablePanel).toBeInTheDocument();
+      expect(searchablePanel).toHaveAttribute("hidden", "until-found");
+      expect(searchablePanel).toHaveAttribute("data-print-expand", "false");
+      expect(searchablePanel).toHaveTextContent("Until-found body");
+
+      // 4. 根级 hiddenUntilFound + 面板级 expandOnPrint={false} 同样不注入 keepMounted={false} 触发告警
+      rerender(
+        <Accordion hiddenUntilFound>
+          <AccordionItem value="km4">
+            <AccordionTrigger>Panel override searchable</AccordionTrigger>
+            <AccordionContent expandOnPrint={false}>Panel override until-found</AccordionContent>
+          </AccordionItem>
+        </Accordion>,
+      );
+
+      const panelOverrideSearchable = container.querySelector('[data-slot="accordion-content"]');
+      expect(panelOverrideSearchable).toBeInTheDocument();
+      expect(panelOverrideSearchable).toHaveAttribute("hidden", "until-found");
+      expect(panelOverrideSearchable).toHaveAttribute("data-print-expand", "false");
+      expect(warnSpy).not.toHaveBeenCalled();
+
+      // 5. 根级 expandOnPrint={false} + 面板级 expandOnPrint={true} 允许单个面板按需保活以支持打印展开
+      rerender(
+        <Accordion expandOnPrint={false}>
+          <AccordionItem value="km5">
+            <AccordionTrigger>Print-enabled item</AccordionTrigger>
+            <AccordionContent expandOnPrint={true}>Printable single panel</AccordionContent>
+          </AccordionItem>
+        </Accordion>,
+      );
+
+      const printableOverride = container.querySelector('[data-slot="accordion-content"]');
+      expect(printableOverride).toBeInTheDocument();
+      expect(printableOverride).toHaveAttribute("hidden");
+      expect(printableOverride).toHaveAttribute("data-print-expand", "true");
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
+  it("支持在 Accordion/Item/Trigger/Header/Content 传入 Base UI 函数式 className 并随状态合并", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <Accordion
+        defaultValue={["fn-1"]}
+        className={(state) => (state.value.includes("fn-1") ? "root-open" : "root-closed")}
+      >
+        <AccordionItem value="fn-1" className={(state) => (state.open ? "item-open" : "item-closed")}>
+          <AccordionTrigger
+            headerClassName={(state) => (state.open ? "header-open" : "header-closed")}
+            className={(state) => (state.open ? "trigger-open py-6" : "trigger-closed")}
+          >
+            Dynamic class trigger
+          </AccordionTrigger>
+          <AccordionContent className={(state) => (state.open ? "panel-open" : "panel-closed")}>
+            Dynamic class content
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>,
+    );
+
+    const root = container.querySelector('[data-slot="accordion"]') as HTMLElement;
+    const item = container.querySelector('[data-slot="accordion-item"]') as HTMLElement;
+    const header = container.querySelector('[data-slot="accordion-header"]') as HTMLElement;
+    const trigger = screen.getByRole("button", { name: "Dynamic class trigger" });
+    const panel = container.querySelector('[data-slot="accordion-content"]') as HTMLElement;
+
+    expect(root).toHaveClass("flex", "w-full", "flex-col", "root-open");
+    expect(item).toHaveClass("border-b", "border-border", "item-open");
+    expect(header).toHaveClass("flex", "print:break-after-avoid", "header-open");
+    expect(trigger).toHaveClass("trigger-open", "py-6");
+    expect(trigger).not.toHaveClass("py-3.5");
+    expect(panel).toHaveClass("overflow-hidden", "panel-open");
+
+    await user.click(trigger);
+
+    expect(root).toHaveClass("flex", "root-closed");
+    expect(root).not.toHaveClass("root-open");
+    expect(item).toHaveClass("border-b", "item-closed");
+    expect(header).toHaveClass("flex", "header-closed");
+    expect(trigger).toHaveClass("trigger-closed", "py-3.5");
+    expect(trigger).not.toHaveClass("trigger-open", "py-6");
+    expect(panel).toHaveClass("overflow-hidden", "panel-closed");
+  });
+
+  it("键盘导航透传修饰键组合（Cmd+ArrowUp/Down、Ctrl+Home/End 等）并跳过 hidden 与 inert 触发器", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <Accordion>
+        <AccordionItem value="v1">
+          <AccordionTrigger>Visible 1</AccordionTrigger>
+          <AccordionContent>Visible body 1</AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="h-item" hidden>
+          <AccordionTrigger>Hidden item trigger</AccordionTrigger>
+          <AccordionContent>Hidden item body</AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="h-trigger">
+          <AccordionTrigger hidden>Hidden trigger</AccordionTrigger>
+          <AccordionContent>Hidden trigger body</AccordionContent>
+        </AccordionItem>
+        <div inert>
+          <AccordionItem value="i-ancestor">
+            <AccordionTrigger>Inert ancestor trigger</AccordionTrigger>
+            <AccordionContent>Inert ancestor body</AccordionContent>
+          </AccordionItem>
+        </div>
+        <AccordionItem value="i-trigger">
+          <AccordionTrigger inert>Inert trigger</AccordionTrigger>
+          <AccordionContent>Inert trigger body</AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="v2">
+          <AccordionTrigger>Visible 2</AccordionTrigger>
+          <AccordionContent>Visible body 2</AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="v3">
+          <AccordionTrigger>Visible 3</AccordionTrigger>
+          <AccordionContent>Visible body 3</AccordionContent>
+        </AccordionItem>
+      </Accordion>,
+    );
+
+    expect(container.querySelectorAll('[data-slot="accordion-trigger"]')).toHaveLength(7);
+    expect(container.querySelectorAll("[hidden]")).not.toHaveLength(0);
+    expect(container.querySelectorAll("[inert]")).toHaveLength(2);
+
+    const v1 = screen.getByRole("button", { name: "Visible 1" });
+    const v2 = screen.getByRole("button", { name: "Visible 2" });
+    const v3 = screen.getByRole("button", { name: "Visible 3" });
+
+    // 跳过所有 hidden / inert（含祖先）触发器
+    v1.focus();
+    await user.keyboard("{ArrowDown}");
+    expect(v2).toHaveFocus();
+
+    await user.keyboard("{ArrowUp}");
+    expect(v1).toHaveFocus();
+
+    await user.keyboard("{End}");
+    expect(v3).toHaveFocus();
+
+    await user.keyboard("{Home}");
+    expect(v1).toHaveFocus();
+
+    // 修饰键组合不得劫持默认行为或移动焦点
+    v2.focus();
+    expect(v2).toHaveFocus();
+    for (const init of [
+      { key: "ArrowUp", metaKey: true },
+      { key: "ArrowDown", metaKey: true },
+      { key: "Home", ctrlKey: true },
+      { key: "End", ctrlKey: true },
+      { key: "ArrowDown", altKey: true },
+      { key: "ArrowDown", shiftKey: true },
+    ]) {
+      const notPrevented = fireEvent.keyDown(v2, init);
+      expect(notPrevented).toBe(true);
+      expect(v2).toHaveFocus();
+    }
+  });
+
+  it("保留 AccordionProps<Value = string> 严格泛型类型推导", async () => {
+    const user = userEvent.setup();
+    type SectionId = "overview" | "faq";
+    const recorded: SectionId[][] = [];
+
+    expectTypeOf<NonNullable<AccordionProps["value"]>>().toEqualTypeOf<string[]>();
+    expectTypeOf<NonNullable<AccordionProps<SectionId>["value"]>>().toEqualTypeOf<SectionId[]>();
+
+    render(
+      <Accordion<SectionId>
+        defaultValue={["overview"]}
+        onValueChange={(nextValue) => {
+          expectTypeOf(nextValue).toEqualTypeOf<SectionId[]>();
+          recorded.push(nextValue);
+        }}
+      >
+        <AccordionItem value="overview">
+          <AccordionTrigger>Overview</AccordionTrigger>
+          <AccordionContent>Overview body</AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="faq">
+          <AccordionTrigger>FAQ</AccordionTrigger>
+          <AccordionContent>FAQ body</AccordionContent>
+        </AccordionItem>
+      </Accordion>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "FAQ" }));
+    expect(recorded).toEqual([["faq"]]);
   });
 });

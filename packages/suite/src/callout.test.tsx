@@ -11,49 +11,44 @@ import { Callout, type CalloutTone, calloutVariants } from "./callout.js";
 describe("hiweb-suite callout", () => {
   it.each<{
     readonly tone: CalloutTone;
-    readonly expectedRole: "note" | "alert";
     readonly expectedBgClass: string;
     readonly expectedBorderClass: string;
     readonly expectedAccentClass: string;
   }>([
     {
       tone: "info",
-      expectedRole: "note",
       expectedBgClass: "bg-status-info-bg",
       expectedBorderClass: "border-l-status-info-fg",
       expectedAccentClass: "text-status-info-fg",
     },
     {
       tone: "tip",
-      expectedRole: "note",
       expectedBgClass: "bg-status-success-bg",
       expectedBorderClass: "border-l-status-success-fg",
       expectedAccentClass: "text-status-success-fg",
     },
     {
       tone: "warning",
-      expectedRole: "note",
       expectedBgClass: "bg-status-warning-bg",
       expectedBorderClass: "border-l-status-warning-fg",
       expectedAccentClass: "text-status-warning-fg",
     },
     {
       tone: "danger",
-      expectedRole: "alert",
       expectedBgClass: "bg-status-danger-bg",
       expectedBorderClass: "border-l-status-danger-fg",
       expectedAccentClass: "text-status-danger-fg",
     },
   ])(
-    "渲染 $tone 语义基调，使用语义令牌类与对应无障碍角色",
-    ({ tone, expectedRole, expectedBgClass, expectedBorderClass, expectedAccentClass }) => {
+    "渲染 $tone 语义基调，使用语义令牌类并默认统一采用 role=note",
+    ({ tone, expectedBgClass, expectedBorderClass, expectedAccentClass }) => {
       const { container } = render(
         <Callout tone={tone} title={`Heading for ${tone}`}>
           Body copy for {tone}.
         </Callout>,
       );
 
-      const root = screen.getByRole(expectedRole);
+      const root = screen.getByRole("note");
       expect(root).toHaveAttribute("data-slot", "callout");
       expect(root).toHaveAttribute("data-tone", tone);
       expect(root).toHaveClass(expectedBgClass, expectedBorderClass, "print:break-inside-avoid");
@@ -72,7 +67,7 @@ describe("hiweb-suite callout", () => {
     },
   );
 
-  it("默认基调为 info，支持省略标题、自定义图标槽位、隐藏图标及覆盖 ARIA role", () => {
+  it("默认基调为 info，支持省略标题、自定义图标槽位、隐藏图标及显式 role=alert 等 ARIA 覆写", () => {
     const { container, rerender } = render(<Callout>Plain informational body without title.</Callout>);
 
     const root = screen.getByRole("note");
@@ -107,16 +102,16 @@ describe("hiweb-suite callout", () => {
     expect(container.querySelector('[data-slot="callout-icon"]')).not.toBeInTheDocument();
 
     rerender(
-      <Callout tone="danger" role="note" icon={false}>
-        Danger callout with overridden role and false icon.
+      <Callout tone="danger" role="alert" icon={false}>
+        Dynamic danger alert with explicit role override and false icon.
       </Callout>,
     );
-    expect(screen.getByRole("note")).toHaveAttribute("data-tone", "danger");
+    expect(screen.getByRole("alert")).toHaveAttribute("data-tone", "danger");
     expect(container.querySelector('[data-slot="callout-icon"]')).not.toBeInTheDocument();
     expect(calloutVariants({ tone: "warning" })).toContain("bg-status-warning-bg");
   });
 
-  it("保持服务端组件兼容、无硬编码色号与固定色板类名", () => {
+  it("保持服务端组件兼容、无硬编码色号/固定色板类名且不穿透 VariantProps 第三方类型", () => {
     const ssrHtml = renderToString(
       <Callout tone="info" title="SSR check">
         Server rendered callout.
@@ -129,6 +124,7 @@ describe("hiweb-suite callout", () => {
     const srcPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "callout.tsx");
     const src = readFileSync(srcPath, "utf8");
     expect(src.startsWith('"use client"')).toBe(false);
+    expect(src).not.toContain("VariantProps");
     expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(src).not.toMatch(
       /\b(?:bg|text|border)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/,
