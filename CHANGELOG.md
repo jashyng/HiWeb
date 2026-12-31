@@ -6,6 +6,7 @@
 
 ### 新增
 
+- **`@jashyng/hiweb-suite/cn`**：新增并导出 `mergeSlotClassName` 与 `SlotClassName` 类型（保留既有 `cn` 签名与导出兼容），统一合并静态字符串与 Base UI 函数式状态回调 `className` 并保留 Tailwind 类名冲突去重；`@jashyng/hiweb-suite/accordion` 同步切换复用该辅助。
 - **`@jashyng/hiweb-suite/callout`**：新增服务端组件兼容的多语义提示框原语 `Callout` 与 `calloutVariants`（导出 `CalloutTone`、`CalloutProps`），支持 `info` / `tip` / `warning` / `danger` 四类语义基调、可选标题、自定义或隐藏图标槽位、浅/深双主题高对比度语义状态令牌及无障碍角色（默认统一 `role="note"`，动态告警场景可显式传入 `role="alert"` 覆盖）。
 - **`@jashyng/hiweb-suite/accordion` 与 `tokens.css` 打印展开契约**：新增基于 `@base-ui/react/accordion` 的无障碍折叠面板原语 `Accordion`、`AccordionItem`、`AccordionTrigger` 与 `AccordionContent`（导出对应 `Props` 类型），支持单选/多选与受控/非受控模式、`Enter`/`Space`/`ArrowUp`/`ArrowDown`/`Home`/`End` 键盘交互、`prefers-reduced-motion` 减弱动态效果，以及通过默认保持挂载与 `tokens.css` `@layer base` `@media print` 规则在打印媒体下自动展开全部面板内容（支持 `expandOnPrint={false}` 按需关闭）。
 - **`@jashyng/hiweb-tooling/eslint` 配置 C 静态内容站单测核验**：补充 `createLayeredImportRestrictions({ runtime: "spa" })` 面向无后端 API 静态内容站（含嵌套路由、静态内容模块、UI 子路径直引与 `routeTree.gen.ts` 豁免）的开箱兼容及逆向/深层/服务端阻断单元测试。

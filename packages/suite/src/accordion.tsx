@@ -4,7 +4,7 @@ import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
 import { ChevronDownIcon } from "lucide-react";
 import { createContext, type KeyboardEvent, useContext, useMemo } from "react";
 
-import { cn } from "./cn.js";
+import { cn, mergeSlotClassName } from "./cn.js";
 
 interface AccordionOptionsContextValue {
   readonly expandOnPrint: boolean;
@@ -17,18 +17,6 @@ const AccordionOptionsContext = createContext<AccordionOptionsContextValue>({
 });
 
 const NAVIGATION_KEYS = new Set(["ArrowDown", "ArrowUp", "Home", "End"]);
-
-type BaseUIClassName<State> = string | ((state: State) => string | undefined) | undefined;
-
-function mergeClassName<State>(
-  baseClassName: string,
-  className: BaseUIClassName<State>,
-): string | ((state: State) => string | undefined) {
-  if (typeof className === "function") {
-    return (state) => cn(baseClassName, className(state));
-  }
-  return cn(baseClassName, className);
-}
 
 function isHiddenOrInert(element: Element): boolean {
   let node: Element | null = element;
@@ -146,7 +134,7 @@ function Accordion<Value = string>({
         data-print-expand={expandOnPrint ? "true" : "false"}
         hiddenUntilFound={hiddenUntilFound}
         keepMounted={resolvedKeepMounted}
-        className={mergeClassName("flex w-full flex-col", className)}
+        className={mergeSlotClassName("flex w-full flex-col", className)}
         {...props}
       />
     </AccordionOptionsContext.Provider>
@@ -158,7 +146,7 @@ function AccordionItem({ className, ...props }: AccordionItemProps) {
   return (
     <AccordionPrimitive.Item
       data-slot="accordion-item"
-      className={mergeClassName("border-b border-border last:border-b-0", className)}
+      className={mergeSlotClassName("border-b border-border last:border-b-0", className)}
       {...props}
     />
   );
@@ -181,13 +169,13 @@ function AccordionTrigger({
   return (
     <AccordionPrimitive.Header
       data-slot="accordion-header"
-      className={mergeClassName("flex print:break-after-avoid", headerClassName)}
+      className={mergeSlotClassName("flex print:break-after-avoid", headerClassName)}
       render={headerRender}
     >
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         onKeyDown={handleKeyDown}
-        className={mergeClassName(
+        className={mergeSlotClassName(
           "group/accordion-trigger flex flex-1 items-center justify-between gap-4 py-3.5 text-left text-sm font-medium text-foreground transition-[color,background-color] duration-150 ease-(--ease-out) outline-none hover:text-primary focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none",
           className,
         )}
@@ -234,7 +222,7 @@ function AccordionContent({
       data-print-expand={resolvedExpandOnPrint ? "true" : "false"}
       hiddenUntilFound={hiddenUntilFound}
       keepMounted={resolvedKeepMounted}
-      className={mergeClassName(
+      className={mergeSlotClassName(
         cn(
           "h-(--accordion-panel-height) overflow-hidden text-sm leading-relaxed text-muted-foreground transition-[height,opacity] duration-200 ease-(--ease-out) data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none motion-reduce:duration-0",
           resolvedExpandOnPrint && "print:block print:h-auto print:overflow-visible print:opacity-100",

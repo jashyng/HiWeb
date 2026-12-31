@@ -100,6 +100,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@j
 import { Button } from "@jashyng/hiweb-suite/button";
 import { Callout } from "@jashyng/hiweb-suite/callout";
 import { Checkbox } from "@jashyng/hiweb-suite/checkbox";
+import { cn, mergeSlotClassName, type SlotClassName } from "@jashyng/hiweb-suite/cn";
 import { ConfirmDialog } from "@jashyng/hiweb-suite/confirm-dialog";
 import { SuiteAppShell } from "@jashyng/hiweb-suite/shell";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@jashyng/hiweb-suite/table";
@@ -110,6 +111,8 @@ const logger = createLogger({ service: "smoke" });
 logger.info("boot", { next: sanitizeNextPath("/ok") });
 void createBrowserApiClient();
 void createBrowserStore({ namespace: "smoke" });
+const smokeSlotClass: SlotClassName<{ open: boolean }> = (state) => (state.open ? "px-4" : undefined);
+void [cn("px-2", "px-4"), mergeSlotClassName("px-2", smokeSlotClass)];
 
 export function Demo() {
   const zoomPan = useZoomPan({
@@ -195,6 +198,7 @@ import { sanitizeNextPath } from "@jashyng/hiweb-core/url";
 import { createStandardEnvelopeDecoder } from "@jashyng/hiweb-net/envelope";
 import { buildSecurityHeaders } from "@jashyng/hiweb-next/headers";
 import { createBrowserStore } from "@jashyng/hiweb-store/browser-store";
+import { cn, mergeSlotClassName } from "@jashyng/hiweb-suite/cn";
 import { createThemeInitScript } from "@jashyng/hiweb-suite/theme-script";
 import { parseOpenApiDocument } from "@jashyng/hiweb-contract";
 import { checkCssCustomProperties } from "@jashyng/hiweb-tooling/css-vars";
@@ -222,6 +226,9 @@ assert.equal(buildSecurityHeaders()["content-security-policy"], "frame-ancestors
 const store = createBrowserStore({ namespace: "smoke" });
 store.set("k", 123);
 assert.equal(store.get("k"), 123);
+assert.equal(cn("px-2", "px-4"), "px-4");
+assert.equal(mergeSlotClassName("py-2", "py-4"), "py-4");
+assert.equal(mergeSlotClassName("py-2", (s) => (s.open ? "py-4" : undefined))({ open: true }), "py-4");
 assert.ok(createThemeInitScript({ namespace: "smoke" }).includes("smoke:theme"));
 assert.ok(parseOpenApiDocument("openapi: 3.1.0\\npaths: {}").paths);
 assert.ok(createLayeredImportRestrictions().length >= 8);
