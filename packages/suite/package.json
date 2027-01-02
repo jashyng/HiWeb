@@ -84,6 +84,10 @@
       "types": "./dist/drawer.d.ts",
       "import": "./dist/drawer.js"
     },
+    "./dropdown-menu": {
+      "types": "./dist/dropdown-menu.d.ts",
+      "import": "./dist/dropdown-menu.js"
+    },
     "./input": {
       "types": "./dist/input.d.ts",
       "import": "./dist/input.js"
@@ -111,6 +115,18 @@
     "./table": {
       "types": "./dist/table.d.ts",
       "import": "./dist/table.js"
+    },
+    "./scrollable-table": {
+      "types": "./dist/scrollable-table.d.ts",
+      "import": "./dist/scrollable-table.js"
+    },
+    "./table-row-actions": {
+      "types": "./dist/table-row-actions.d.ts",
+      "import": "./dist/table-row-actions.js"
+    },
+    "./use-debounced-search": {
+      "types": "./dist/use-debounced-search.d.ts",
+      "import": "./dist/use-debounced-search.js"
     },
     "./textarea": {
       "types": "./dist/textarea.d.ts",

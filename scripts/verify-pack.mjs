@@ -102,9 +102,21 @@ import { Callout } from "@jashyng/hiweb-suite/callout";
 import { Checkbox } from "@jashyng/hiweb-suite/checkbox";
 import { cn, mergeSlotClassName, type SlotClassName } from "@jashyng/hiweb-suite/cn";
 import { ConfirmDialog } from "@jashyng/hiweb-suite/confirm-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@jashyng/hiweb-suite/dropdown-menu";
+import { ScrollableTable } from "@jashyng/hiweb-suite/scrollable-table";
 import { SuiteAppShell } from "@jashyng/hiweb-suite/shell";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@jashyng/hiweb-suite/table";
+import { TableRowActions } from "@jashyng/hiweb-suite/table-row-actions";
 import { SuiteThemeToggle, ThemeProvider } from "@jashyng/hiweb-suite/theme";
+import { useDebouncedSearch } from "@jashyng/hiweb-suite/use-debounced-search";
 import { useZoomPan, ZoomPanViewport } from "@jashyng/hiweb-suite/zoom-pan-viewport";
 
 const logger = createLogger({ service: "smoke" });
@@ -115,6 +127,7 @@ const smokeSlotClass: SlotClassName<{ open: boolean }> = (state) => (state.open 
 void [cn("px-2", "px-4"), mergeSlotClassName("px-2", smokeSlotClass)];
 
 export function Demo() {
+  const search = useDebouncedSearch({ committedValue: "", onCommit: () => {} });
   const zoomPan = useZoomPan({
     active: true,
     focusTarget: { contentWidth: 400, contentHeight: 300, focusX: 200, focusY: 150 },
@@ -122,7 +135,18 @@ export function Demo() {
   return (
     <ThemeProvider namespace="smoke">
       <SuiteAppShell currentPath="/" brand={<span>Brand</span>} navItems={[{ key: "h", href: "/", label: "Home" }]} headerRight={<SuiteThemeToggle />}>
-        <Button>HiWeb</Button>
+        <Button onClick={() => search.flushNow()}>HiWeb {search.value}</Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>General</DropdownMenuLabel>
+              <DropdownMenuItem className={(state) => (state.highlighted ? "px-3" : undefined)}>Edit</DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Callout tone="info" title="Notice">
           Smoke callout content
         </Callout>
@@ -133,18 +157,32 @@ export function Demo() {
           </AccordionItem>
         </Accordion>
         <Checkbox checked={false} onCheckedChange={() => {}} />
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow>
-              <TableCell>Row</TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
+        <ScrollableTable label="Smoke table">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow>
+                <TableCell>Row</TableCell>
+                <TableCell>
+                  <TableRowActions
+                    rowLabel="Row"
+                    actions={[
+                      { key: "open", label: "Open", href: "/rows/1" },
+                      { key: "edit", label: "Edit", onClick: () => {} },
+                      { key: "archive", label: "Archive", group: "status", onClick: () => {} },
+                      { key: "delete", label: "Delete", group: "danger", onClick: () => {} },
+                    ]}
+                  />
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </ScrollableTable>
         <ZoomPanViewport controller={zoomPan} contentWidth={400} contentHeight={300}>
           <span>Viewport</span>
         </ZoomPanViewport>
@@ -241,7 +279,17 @@ console.log("runtime-smoke: ok");
 }
 
 function assertBuiltArtifactsInConsumer(consumerDir) {
-  for (const clientFile of ["accordion.js", "dialog.js", "confirm-dialog.js", "checkbox.js", "zoom-pan-viewport.js"]) {
+  for (const clientFile of [
+    "accordion.js",
+    "dialog.js",
+    "confirm-dialog.js",
+    "checkbox.js",
+    "dropdown-menu.js",
+    "scrollable-table.js",
+    "table-row-actions.js",
+    "use-debounced-search.js",
+    "zoom-pan-viewport.js",
+  ]) {
     const dist = readFileSync(path.join(consumerDir, "node_modules/@jashyng/hiweb-suite/dist", clientFile), "utf8");
     if (!dist.startsWith('"use client";') && !dist.startsWith("'use client';")) {
       throw new Error(`${clientFile} lost leading 'use client' directive`);
