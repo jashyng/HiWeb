@@ -52,9 +52,8 @@ describe("hiweb-suite scrollable-table", () => {
     expect(region.className).toContain("border");
     expect(region.className).toContain("border-border");
     expect(region.className).toContain("viewport-custom");
-    expect(region.className).toContain("[&_[data-slot=table-container]]:w-max");
-    expect(region.className).toContain("[&_[data-slot=table-container]]:min-w-full");
     expect(region.className).toContain("[&_[data-slot=table-container]]:overflow-visible");
+    expect(region.className).not.toContain("[&_[data-slot=table-container]]:w-max");
 
     const innerContainer = container.querySelector('[data-slot="table-container"]');
     expect(innerContainer).not.toBeNull();
@@ -100,19 +99,21 @@ describe("hiweb-suite scrollable-table", () => {
 
     const { container, unmount } = render(
       <ScrollableTable label="Metrics table">
-        <table data-testid="inner-table">
-          <tbody>
-            <tr>
-              <td>Wide column</td>
-            </tr>
-          </tbody>
-        </table>
+        <Table data-testid="inner-table">
+          <TableBody>
+            <TableRow>
+              <TableCell>Wide column</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
       </ScrollableTable>,
     );
 
     const region = screen.getByRole("region", { name: "Metrics table" });
+    const innerContainer = container.querySelector('[data-slot="table-container"]');
     const innerTable = screen.getByTestId("inner-table");
-    expect(observed).toEqual([region, innerTable]);
+    expect(innerContainer).not.toBeNull();
+    expect(observed).toEqual([region, innerContainer, innerTable]);
 
     // 无溢出（差值 <= 2px）不显示任何渐隐提示
     setScrollMetrics(region, { scrollWidth: 402, clientWidth: 400, scrollLeft: 0 });

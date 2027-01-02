@@ -59,7 +59,16 @@ export function ScrollableTable({
 
     const syncObservedChildren = () => {
       if (!resizeObserver || !el) return;
-      const nextChildren = new Set(Array.from(el.children));
+      const nextChildren = new Set<Element>();
+      for (const child of Array.from(el.children)) {
+        nextChildren.add(child);
+        // why: table-container 保持 w-full 以免撑破可折行表格，需同时观测其内层 <table> 以感知真实宽表溢出变化。
+        if (child.getAttribute("data-slot") === "table-container") {
+          for (const inner of Array.from(child.children)) {
+            nextChildren.add(inner);
+          }
+        }
+      }
       for (const child of observedChildren) {
         if (!nextChildren.has(child)) {
           resizeObserver.unobserve(child);
@@ -87,7 +96,7 @@ export function ScrollableTable({
           })
         : null;
     if (mutationObserver && el) {
-      mutationObserver.observe(el, { childList: true });
+      mutationObserver.observe(el, { childList: true, subtree: true });
     }
 
     return () => {
@@ -123,7 +132,7 @@ export function ScrollableTable({
         tabIndex={0}
         onScroll={updateScrollCue}
         className={cn(
-          "overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_[data-slot=table-container]]:w-max [&_[data-slot=table-container]]:min-w-full [&_[data-slot=table-container]]:overflow-visible",
+          "overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_[data-slot=table-container]]:overflow-visible",
           bordered && "border border-border",
           viewportClassName,
         )}
