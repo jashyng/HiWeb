@@ -12,6 +12,7 @@ export interface ScrollableTableProps {
   readonly children: ReactNode;
   readonly className?: string;
   readonly viewportClassName?: string;
+  /** 是否为滚动视口输出 `data-allow-horizontal-scroll="true"`，供外部溢出巡检识别有意允许横向滚动的区域（默认 `false`）。 */
   readonly allowHorizontalScroll?: boolean;
   readonly bordered?: boolean;
 }
@@ -54,14 +55,44 @@ export function ScrollableTable({
     const el = scrollerRef.current;
     const resizeObserver =
       typeof ResizeObserver === "function" && el ? new ResizeObserver(() => updateScrollCue()) : null;
+    const observedChildren = new Set<Element>();
+
+    const syncObservedChildren = () => {
+      if (!resizeObserver || !el) return;
+      const nextChildren = new Set(Array.from(el.children));
+      for (const child of observedChildren) {
+        if (!nextChildren.has(child)) {
+          resizeObserver.unobserve(child);
+          observedChildren.delete(child);
+        }
+      }
+      for (const child of nextChildren) {
+        if (!observedChildren.has(child)) {
+          resizeObserver.observe(child);
+          observedChildren.add(child);
+        }
+      }
+    };
+
     if (resizeObserver && el) {
       resizeObserver.observe(el);
-      if (el.firstElementChild) {
-        resizeObserver.observe(el.firstElementChild);
-      }
+      syncObservedChildren();
     }
+
+    const mutationObserver =
+      typeof MutationObserver === "function" && el
+        ? new MutationObserver(() => {
+            syncObservedChildren();
+            updateScrollCue();
+          })
+        : null;
+    if (mutationObserver && el) {
+      mutationObserver.observe(el, { childList: true });
+    }
+
     return () => {
       window.removeEventListener("resize", updateScrollCue);
+      mutationObserver?.disconnect();
       resizeObserver?.disconnect();
     };
   }, [updateScrollCue]);

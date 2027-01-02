@@ -2,7 +2,7 @@
 
 import type { VariantProps } from "class-variance-authority";
 import { Loader2Icon, MoreHorizontalIcon } from "lucide-react";
-import { cloneElement, Fragment, type ReactElement, type ReactNode, useId } from "react";
+import { Fragment, type ReactElement, type ReactNode, useId } from "react";
 
 import { Button, buttonVariants } from "./button.js";
 import { cn } from "./cn.js";
@@ -49,7 +49,12 @@ export interface TableRowActionLinkProps {
   readonly children?: ReactNode;
 }
 
-/** 自定义链接渲染器（默认渲染原生 `<a>`）。 */
+/**
+ * 自定义链接渲染器（默认渲染原生 `<a>`）。
+ *
+ * 在溢出菜单槽位中，Base UI 会向返回的 `ReactElement` 注入菜单项属性（如 `role`、`tabIndex`、事件回调、`className`）与 `ref`；
+ * 若返回自定义组件而非原生 `<a>`，该组件必须透传剩余锚点 props 与 `ref`。
+ */
 export type TableRowActionLinkRenderer = (props: TableRowActionLinkProps) => ReactElement;
 
 /** `TableRowActions` 组件属性。 */
@@ -65,11 +70,9 @@ export interface TableRowActionsProps {
 }
 
 const GROUP_ORDER: readonly RowActionGroup[] = ["primary", "status", "danger"];
+const DISABLED_TOOLTIP_DELAY_MS = 150;
 
 function defaultRenderLink({ href, className, children }: TableRowActionLinkProps): ReactElement {
-  if (children === undefined) {
-    return <a href={href} className={className} />;
-  }
   return (
     <a href={href} className={className}>
       {children}
@@ -92,6 +95,10 @@ function resolveActionLabel(action: RowActionItem): string {
   return action.loading && action.loadingLabel ? action.loadingLabel : action.label;
 }
 
+function resolveDisabledReason(action: RowActionItem): string | undefined {
+  return action.disabled && !action.loading && action.disabledReason ? action.disabledReason : undefined;
+}
+
 function resolveInlineVariant(action: RowActionItem): RowActionButtonVariant {
   if (action.variant) return action.variant;
   return action.group === "danger" ? "destructive" : "outline";
@@ -112,36 +119,59 @@ function groupOverflowActions(actions: readonly RowActionItem[]): readonly {
   return GROUP_ORDER.map((group) => ({ group, items: grouped[group] })).filter((bucket) => bucket.items.length > 0);
 }
 
+interface ReasonTooltipProps {
+  readonly reason: string;
+  readonly side: "top" | "left";
+  readonly trigger: ReactElement;
+  readonly triggerSlot?: string;
+}
+
+function ReasonTooltip({ reason, side, trigger, triggerSlot }: ReasonTooltipProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        delay={DISABLED_TOOLTIP_DELAY_MS}
+        closeOnClick={false}
+        data-slot={triggerSlot ?? "tooltip-trigger"}
+        render={trigger}
+      />
+      <TooltipContent role="tooltip" side={side} className="max-w-72 motion-reduce:animate-none!">
+        {reason}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 interface DisabledActionTooltipProps {
-  readonly disabled: boolean;
   readonly reason?: string;
-  readonly side?: "top" | "bottom" | "left" | "right";
   readonly children: ReactNode;
 }
 
-function DisabledActionTooltip({ disabled, reason, side = "top", children }: DisabledActionTooltipProps) {
-  if (!disabled || !reason) {
+function DisabledActionTooltip({ reason, children }: DisabledActionTooltipProps) {
+  const reasonId = useId();
+  if (!reason) {
     return <>{children}</>;
   }
 
   return (
-    <Tooltip>
-      <TooltipTrigger
-        delay={150}
-        closeOnClick={false}
-        render={
+    <>
+      <ReasonTooltip
+        reason={reason}
+        side="top"
+        trigger={
           <span
             className="inline-flex cursor-not-allowed rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             tabIndex={0}
-          />
+            aria-describedby={reasonId}
+          >
+            {children}
+          </span>
         }
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent role="tooltip" side={side} className="max-w-72 motion-reduce:animate-none">
+      />
+      <span id={reasonId} className="sr-only">
         {reason}
-      </TooltipContent>
-    </Tooltip>
+      </span>
+    </>
   );
 }
 
@@ -156,6 +186,7 @@ function InlineActionControl({
 }) {
   const displayLabel = resolveActionLabel(action);
   const isDisabled = Boolean(action.disabled || action.loading);
+  const disabledReason = resolveDisabledReason(action);
   const variant = resolveInlineVariant(action);
 
   if (action.href && !isDisabled) {
@@ -172,27 +203,13 @@ function InlineActionControl({
   }
 
   return (
-    <DisabledActionTooltip disabled={isDisabled} reason={action.disabledReason}>
+    <DisabledActionTooltip reason={disabledReason}>
       <Button type="button" variant={variant} size={size} disabled={isDisabled} onClick={action.onClick}>
         {action.icon}
         <span>{displayLabel}</span>
       </Button>
     </DisabledActionTooltip>
   );
-}
-
-function buildOverflowLinkRender(
-  renderLink: TableRowActionLinkRenderer,
-  href: string,
-  itemContent: ReactNode,
-): ReactElement {
-  const element = renderLink({ href });
-  const elementProps = element.props as Record<string, unknown> | null | undefined;
-  // 若自定义链接渲染器显式解构 children 并传入 undefined，补回菜单项内容以防 Base UI mergeProps 覆盖
-  if (elementProps && "children" in elementProps && elementProps.children === undefined) {
-    return cloneElement(element as ReactElement<{ children?: ReactNode }>, { children: itemContent });
-  }
-  return element;
 }
 
 function OverflowMenuItem({
@@ -205,7 +222,7 @@ function OverflowMenuItem({
   const reasonId = useId();
   const displayLabel = resolveActionLabel(action);
   const isDisabled = Boolean(action.disabled || action.loading);
-  const showReason = Boolean(isDisabled && action.disabledReason);
+  const disabledReason = resolveDisabledReason(action);
   const itemVariant = action.variant === "destructive" || action.group === "danger" ? "destructive" : "default";
   const itemContent = (
     <>
@@ -218,37 +235,31 @@ function OverflowMenuItem({
     <DropdownMenuItem
       variant={itemVariant}
       disabled={isDisabled}
-      aria-describedby={showReason ? reasonId : undefined}
-      render={action.href && !isDisabled ? buildOverflowLinkRender(renderLink, action.href, itemContent) : undefined}
+      aria-describedby={disabledReason ? reasonId : undefined}
+      render={action.href && !isDisabled ? renderLink({ href: action.href, children: itemContent }) : undefined}
       onClick={isDisabled ? undefined : action.onClick}
     >
       {itemContent}
     </DropdownMenuItem>
   );
 
+  if (!disabledReason) {
+    return menuItem;
+  }
+
   return (
     <>
-      {showReason ? (
-        <Tooltip>
-          <TooltipTrigger delay={150} closeOnClick={false} render={menuItem} />
-          <TooltipContent role="tooltip" side="left" className="max-w-72 motion-reduce:animate-none">
-            {action.disabledReason}
-          </TooltipContent>
-        </Tooltip>
-      ) : (
-        menuItem
-      )}
-      {showReason ? (
-        <p
-          id={reasonId}
-          className={cn(
-            "-mt-0.5 pr-2 pb-1 text-xs leading-snug font-normal whitespace-normal text-muted-foreground",
-            action.icon ? "pl-7.5" : "pl-2",
-          )}
-        >
-          {action.disabledReason}
-        </p>
-      ) : null}
+      <ReasonTooltip reason={disabledReason} side="left" trigger={menuItem} triggerSlot="dropdown-menu-item" />
+      <p
+        id={reasonId}
+        aria-hidden="true"
+        className={cn(
+          "-mt-0.5 pr-2 pb-1 text-xs leading-snug font-normal whitespace-normal text-muted-foreground",
+          action.icon ? "pl-7.5" : "pl-2",
+        )}
+      >
+        {disabledReason}
+      </p>
     </>
   );
 }
@@ -316,7 +327,7 @@ export function TableRowActions({
   const moreActionsLabel = resolveMoreActionsLabel(rowLabel, labels);
 
   return (
-    <TooltipProvider delay={150}>
+    <TooltipProvider delay={DISABLED_TOOLTIP_DELAY_MS}>
       <div className={cn("flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap", className)}>
         {leading}
         {shouldCollapse && primaryAction ? (

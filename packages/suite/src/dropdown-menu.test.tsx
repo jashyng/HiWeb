@@ -51,6 +51,10 @@ describe("hiweb-suite dropdown-menu", () => {
     await user.click(trigger);
     const menu = await screen.findByRole("menu");
     expect(menu).toHaveAttribute("data-slot", "dropdown-menu-content");
+    expect(menu.className).toContain("motion-safe:data-open:animate-in");
+    expect(menu.className).toContain("motion-safe:data-closed:animate-out");
+    expect(menu.className).toContain("motion-reduce:animate-none!");
+    expect(menu.className).toContain("motion-reduce:transition-none");
     expect(screen.getByText("Actions")).toHaveAttribute("data-slot", "dropdown-menu-label");
     expect(menu.querySelector('[data-slot="dropdown-menu-separator"]')).toHaveAttribute("role", "separator");
 
@@ -185,12 +189,20 @@ describe("hiweb-suite dropdown-menu", () => {
     expect(onFirst).not.toHaveBeenCalled();
   });
 
-  it("源码首行声明 use client 且使用显式过渡属性与 ease-(--ease-out)", () => {
+  it("源码首行声明 use client 且使用显式过渡属性、ease-(--ease-out) 与高优先级减弱动态动画类", () => {
     const sourcePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "dropdown-menu.tsx");
     const source = readFileSync(sourcePath, "utf8");
     expect(source.startsWith('"use client";')).toBe(true);
     expect(source).not.toContain("transition-all");
     expect(source).toContain("ease-(--ease-out)");
+    expect(source).toContain("motion-safe:data-open:animate-in");
+    expect(source).toContain("motion-safe:data-closed:animate-out");
+    expect(source).toContain("motion-reduce:animate-none!");
+    expect(source).toContain("motion-reduce:transition-none");
+    expect(source).toContain("data-[side=inline-start]:slide-in-from-right-2");
+    expect(source).toContain("data-[side=inline-end]:slide-in-from-left-2");
+    expect(source).not.toMatch(/(?<![:\w-])data-open:animate-in\b/);
+    expect(source).not.toMatch(/(?<![:\w-])data-closed:animate-out\b/);
     expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });

@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { act, renderHook } from "@testing-library/react";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useDebouncedSearch } from "./use-debounced-search.js";
@@ -147,6 +147,53 @@ describe("hiweb-suite use-debounced-search", () => {
     expect(result.current.value).toBe("");
   });
 
+  it("多段连续异步提交按序回流时不回弹且不取消最新草稿定时器", () => {
+    vi.useFakeTimers();
+    const onCommit = vi.fn();
+
+    const { result, rerender } = renderHook(({ committedValue }) => useDebouncedSearch({ committedValue, onCommit }), {
+      initialProps: { committedValue: "" },
+    });
+
+    // 第 1 段提交 "a"（外部尚未回流）
+    act(() => {
+      result.current.onChange("a");
+    });
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    expect(onCommit).toHaveBeenNthCalledWith(1, "a");
+
+    // 第 2 段提交 "ab"（外部仍未回流）
+    act(() => {
+      result.current.onChange("ab");
+    });
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    expect(onCommit).toHaveBeenNthCalledWith(2, "ab");
+
+    // 用户继续输入 "abc"（新定时器挂起中）
+    act(() => {
+      result.current.onChange("abc");
+    });
+    expect(result.current.value).toBe("abc");
+
+    // 外部按序回流第 1 段 "a"：消费队首 "a"，不回弹且不取消 "abc" 定时器
+    rerender({ committedValue: "a" });
+    expect(result.current.value).toBe("abc");
+
+    // 外部继续回流第 2 段 "ab"：同样不回弹且不取消 "abc" 定时器
+    rerender({ committedValue: "ab" });
+    expect(result.current.value).toBe("abc");
+
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    expect(onCommit).toHaveBeenCalledTimes(3);
+    expect(onCommit).toHaveBeenNthCalledWith(3, "abc");
+  });
+
   it("flushNow 支持读取最新草稿（含同 tick 输入）、支持 overrideValue（含空字符串）且取消挂起定时", () => {
     vi.useFakeTimers();
     const onCommit = vi.fn();
@@ -187,13 +234,23 @@ describe("hiweb-suite use-debounced-search", () => {
     expect(onCommit).toHaveBeenLastCalledWith("");
   });
 
-  it("reset 取消挂起定时器、更新草稿与防回弹标记且不触发 onCommit", () => {
+  it("reset 取消挂起定时器、更新草稿并清空防回弹队列（不吞掉后续外部变更）且不触发 onCommit", () => {
     vi.useFakeTimers();
     const onCommit = vi.fn();
 
     const { result, rerender } = renderHook(({ committedValue }) => useDebouncedSearch({ committedValue, onCommit }), {
       initialProps: { committedValue: "old" },
     });
+
+    // 先产生一条挂起中的异步提交记录，验证 reset 会将其清空
+    act(() => {
+      result.current.onChange("inflight");
+    });
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenLastCalledWith("inflight");
 
     act(() => {
       result.current.onChange("pending-query");
@@ -209,28 +266,67 @@ describe("hiweb-suite use-debounced-search", () => {
     act(() => {
       vi.advanceTimersByTime(400);
     });
-    expect(onCommit).not.toHaveBeenCalled();
+    expect(onCommit).toHaveBeenCalledTimes(1);
 
-    // 若用户紧接着输入新内容，随后外部同步到达 ""，不应回弹清掉用户新输入
+    // reset("preset") 后用户输入 "custom"，随后外部真正切到 "preset" 时应正常同步并取消 "custom" 定时器
     act(() => {
-      result.current.onChange("fresh");
+      result.current.reset("preset");
     });
-    rerender({ committedValue: "" });
-    expect(result.current.value).toBe("fresh");
+    expect(result.current.value).toBe("preset");
 
-    // 支持带参数的 reset("preset")
     act(() => {
-      result.current.reset("  preset  ");
+      result.current.onChange("custom");
     });
-    expect(result.current.value).toBe("  preset  ");
+    expect(result.current.value).toBe("custom");
+
+    rerender({ committedValue: "preset" });
+    expect(result.current.value).toBe("preset");
+
     act(() => {
       vi.advanceTimersByTime(400);
     });
-    expect(onCommit).not.toHaveBeenCalled();
+    expect(onCommit).toHaveBeenCalledTimes(1);
 
-    // 与 lastEmittedRef 不一致的外部值变更仍会同步
+    // 外部切到其他值时同样正常同步（不因旧的 pendingEmittedQueue 吞掉变更）
     rerender({ committedValue: "external-other" });
     expect(result.current.value).toBe("external-other");
+  });
+
+  it("外部更新后同 tick 紧接 onChange 不被被动 useEffect 误取消", () => {
+    vi.useFakeTimers();
+    const onCommit = vi.fn();
+    let triggerImmediateChange = false;
+
+    const { result, rerender } = renderHook(
+      ({ committedValue }) => {
+        const search = useDebouncedSearch({ committedValue, onCommit });
+        useLayoutEffect(() => {
+          if (triggerImmediateChange) {
+            triggerImmediateChange = false;
+            search.onChange("same-tick-input");
+          }
+        }, [committedValue, search]);
+        return search;
+      },
+      { initialProps: { committedValue: "initial" } },
+    );
+
+    // 先挂起一个旧定时器
+    act(() => {
+      result.current.onChange("stale-draft");
+    });
+
+    // 外部更新 committedValue，提交阶段被动 useEffect 尚未刷新前紧接 onChange
+    triggerImmediateChange = true;
+    rerender({ committedValue: "external" });
+
+    expect(result.current.value).toBe("same-tick-input");
+
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith("same-tick-input");
   });
 
   it("与父级受控状态直连时，同步提交不剥离末尾空格且外部清空可立即复位", () => {

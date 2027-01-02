@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+const MAX_PENDING_EMITTED = 16;
+
 /** `useDebouncedSearch` 配置项。 */
 export interface UseDebouncedSearchOptions {
   readonly committedValue: string;
@@ -20,8 +22,21 @@ export interface UseDebouncedSearchResult {
 interface DraftState {
   readonly syncedCommitted: string;
   readonly draft: string;
-  readonly pendingEmitted: string | null;
+  readonly pendingEmittedQueue: readonly string[];
   readonly externalSyncCount: number;
+}
+
+interface PendingTimer {
+  readonly id: ReturnType<typeof setTimeout>;
+  readonly syncGeneration: number;
+}
+
+function enqueuePendingEmitted(queue: readonly string[], value: string): readonly string[] {
+  if (queue[queue.length - 1] === value) {
+    return queue;
+  }
+  const next = [...queue, value];
+  return next.length > MAX_PENDING_EMITTED ? next.slice(next.length - MAX_PENDING_EMITTED) : next;
 }
 
 /**
@@ -37,39 +52,43 @@ export function useDebouncedSearch({
   const [state, setState] = useState<DraftState>(() => ({
     syncedCommitted: committedValue,
     draft: committedValue,
-    pendingEmitted: null,
+    pendingEmittedQueue: [],
     externalSyncCount: 0,
   }));
 
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingTimerRef = useRef<PendingTimer | null>(null);
   const valueRef = useRef(committedValue);
   const onCommitRef = useRef(onCommit);
   const lastExternalSyncRef = useRef(0);
 
   let effectiveState = state;
   if (state.syncedCommitted !== committedValue) {
-    if (state.pendingEmitted === committedValue) {
+    const matchedIndex = state.pendingEmittedQueue.indexOf(committedValue);
+    if (matchedIndex !== -1) {
       effectiveState = {
         syncedCommitted: committedValue,
         draft: state.draft,
-        pendingEmitted: null,
+        pendingEmittedQueue: state.pendingEmittedQueue.slice(matchedIndex + 1),
         externalSyncCount: state.externalSyncCount,
       };
     } else {
       effectiveState = {
         syncedCommitted: committedValue,
         draft: committedValue,
-        pendingEmitted: null,
+        pendingEmittedQueue: [],
         externalSyncCount: state.externalSyncCount + 1,
       };
     }
     setState(effectiveState);
   }
 
+  const externalSyncCount = effectiveState.externalSyncCount;
+  const syncedCommitted = effectiveState.syncedCommitted;
+
   const clearPendingTimer = useCallback(() => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
+    if (pendingTimerRef.current !== null) {
+      clearTimeout(pendingTimerRef.current.id);
+      pendingTimerRef.current = null;
     }
   }, []);
 
@@ -79,9 +98,14 @@ export function useDebouncedSearch({
 
   useEffect(() => {
     valueRef.current = effectiveState.draft;
-    if (effectiveState.externalSyncCount !== lastExternalSyncRef.current) {
+    if (effectiveState.externalSyncCount > lastExternalSyncRef.current) {
       lastExternalSyncRef.current = effectiveState.externalSyncCount;
-      clearPendingTimer();
+      if (
+        pendingTimerRef.current !== null &&
+        pendingTimerRef.current.syncGeneration < effectiveState.externalSyncCount
+      ) {
+        clearPendingTimer();
+      }
     }
   }, [clearPendingTimer, effectiveState.draft, effectiveState.externalSyncCount]);
 
@@ -93,52 +117,67 @@ export function useDebouncedSearch({
 
   const onChange = useCallback(
     (nextValue: string) => {
+      lastExternalSyncRef.current = Math.max(lastExternalSyncRef.current, externalSyncCount);
       valueRef.current = nextValue;
       setState((prev) => ({
         ...prev,
         draft: nextValue,
       }));
       clearPendingTimer();
-      timerRef.current = setTimeout(() => {
-        timerRef.current = null;
+      const id = setTimeout(() => {
+        if (pendingTimerRef.current?.id === id) {
+          pendingTimerRef.current = null;
+        }
         const normalized = nextValue.trim();
         setState((prev) => ({
           ...prev,
-          pendingEmitted: normalized,
+          pendingEmittedQueue:
+            normalized !== prev.syncedCommitted
+              ? enqueuePendingEmitted(prev.pendingEmittedQueue, normalized)
+              : prev.pendingEmittedQueue,
         }));
         onCommitRef.current(normalized);
       }, delayMs);
+      pendingTimerRef.current = { id, syncGeneration: externalSyncCount };
     },
-    [clearPendingTimer, delayMs],
+    [clearPendingTimer, delayMs, externalSyncCount],
   );
 
   const flushNow = useCallback(
     (overrideValue?: string) => {
+      const hasUnsyncedExternal = lastExternalSyncRef.current < externalSyncCount;
+      if (hasUnsyncedExternal) {
+        lastExternalSyncRef.current = externalSyncCount;
+      }
       clearPendingTimer();
-      const raw = overrideValue ?? valueRef.current;
+      const raw = overrideValue ?? (hasUnsyncedExternal ? syncedCommitted : valueRef.current);
       const normalized = raw.trim();
       valueRef.current = raw;
       setState((prev) => ({
         ...prev,
         draft: raw,
-        pendingEmitted: normalized,
+        pendingEmittedQueue:
+          normalized !== prev.syncedCommitted
+            ? enqueuePendingEmitted(prev.pendingEmittedQueue, normalized)
+            : prev.pendingEmittedQueue,
       }));
       onCommitRef.current(normalized);
     },
-    [clearPendingTimer],
+    [clearPendingTimer, externalSyncCount, syncedCommitted],
   );
 
   const reset = useCallback(
     (nextValue = "") => {
+      lastExternalSyncRef.current = Math.max(lastExternalSyncRef.current, externalSyncCount);
       clearPendingTimer();
       valueRef.current = nextValue;
       setState((prev) => ({
         ...prev,
         draft: nextValue,
-        pendingEmitted: nextValue.trim(),
+        pendingEmittedQueue: [],
       }));
     },
-    [clearPendingTimer],
+    [clearPendingTimer, externalSyncCount],
   );
 
   return {
